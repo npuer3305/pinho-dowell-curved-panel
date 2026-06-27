@@ -16,10 +16,14 @@ elseif numel(y0) ~= 2 * n
 end
 
 % MaxStep 限制最大步长，避免强非线性/颤振响应中漏掉高频变化。
+maxSteps = 400.0;
+if isfield(model.cfg.time, "maxSteps") && ~isempty(model.cfg.time.maxSteps)
+    maxSteps = model.cfg.time.maxSteps;
+end
 opts = odeset( ...
     "RelTol", model.cfg.time.relTol, ...
     "AbsTol", model.cfg.time.absTol, ...
-    "MaxStep", diff(tspan) / 400.0);
+    "MaxStep", diff(tspan) / maxSteps);
 
 [t, y] = ode45(@(tt, yy) responseRHS(tt, yy, model, forceFun), tspan, y0, opts);
 
