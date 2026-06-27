@@ -1,0 +1,6 @@
+results/
+*.asv
+*.fig
+*.mat
+*.log
+slprj/
