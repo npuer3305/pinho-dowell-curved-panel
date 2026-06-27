@@ -1,4 +1,5 @@
 results/
+tmp/
 *.asv
 *.fig
 *.mat
