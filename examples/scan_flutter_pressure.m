@@ -18,7 +18,13 @@ cfg.quad.ny = 8;
 qGrid = linspace(0.0, 3.0e4, 25).';
 sweep = sweepDynamicPressure(cfg, qGrid);
 
-fprintf("Estimated first nonnegative growth q = %.6e Pa\n", sweep.flutterDynamicPressure);
+if isnan(sweep.flutterDynamicPressure)
+    fprintf("未在当前动压扫描范围内找到临界颤振点。\n");
+else
+    fprintf("临界颤振动压 q_f = %.6e Pa\n", sweep.flutterDynamicPressure);
+    fprintf("临界颤振马赫数 M_f = %.6f\n", sweep.flutterMach);
+    fprintf("Dowell 无量纲动压 lambda_f = %.6e\n", sweep.flutterNondimDynamicPressure);
+end
 
 % max real eigenvalue > 0 表示线性系统出现指数增长。
 figure("Name", "Linear flutter sweep");
