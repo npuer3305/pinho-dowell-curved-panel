@@ -32,6 +32,13 @@ assert(all(mEig > 0), "Mass matrix must be positive definite.");
 q0 = zeros(model.ndof, 1);
 assert(norm(internalForce(model, q0)) < 1.0e-9, "Internal force must vanish at q=0.");
 
+% 张量预计算内力必须与原积分点循环结果一致。
+qCheck = 1.0e-5 * sin((1:model.ndof).');
+fFast = internalForce(model, qCheck);
+fRef = internalForceQuadrature(model, qCheck);
+relErr = norm(fFast - fRef) / max(1.0, norm(fRef));
+assert(relErr < 1.0e-9, "Precomputed nonlinear force must match quadrature force.");
+
 % von Karman 非线性内力随振幅增大而增大。
 q = zeros(model.ndof, 1);
 q(model.dofs.w(1)) = 1.0e-5;

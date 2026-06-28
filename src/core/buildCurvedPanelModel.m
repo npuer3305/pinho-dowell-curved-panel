@@ -106,6 +106,13 @@ model.Fcurv = Fcurv;
 model.Qp = Qp;
 model.QT = QT;
 model.Fstatic = Fcurv + Qp + QT;
+
+if shouldPrecomputeNonlinearTensors(cfg, basis.count)
+    model.nl = precomputeNonlinearTensors(model);
+else
+    model.nl.enabled = false;
+    model.nl.reason = "disabled-or-too-many-modes";
+end
 end
 
 function qp = emptyQuadraturePoint()
@@ -202,4 +209,17 @@ end
 lam = real(lam);
 lam = lam(isfinite(lam) & lam > 0);
 omega = sqrt(sort(lam));
+end
+
+function tf = shouldPrecomputeNonlinearTensors(cfg, nMode)
+%SHOULDPRECOMPUTENONLINEARTENSORS 判断是否启用非线性张量预计算。
+tf = true;
+if isfield(cfg, "nonlinear")
+    if isfield(cfg.nonlinear, "precomputeTensors") && ~cfg.nonlinear.precomputeTensors
+        tf = false;
+    end
+    if isfield(cfg.nonlinear, "maxTensorModes") && nMode > cfg.nonlinear.maxTensorModes
+        tf = false;
+    end
+end
 end

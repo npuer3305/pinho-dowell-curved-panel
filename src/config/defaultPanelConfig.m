@@ -37,6 +37,11 @@ cfg.quad.ny = 10;
 cfg.structural.zeta = 0.003;
 cfg.structural.damping = "rayleigh";
 
+% 非线性内力加速：将面积积分预计算成二阶/三阶张量。
+% 当横向 Ritz 模态数较大时，三阶张量会占用较多内存，可关闭或调低上限。
+cfg.nonlinear.precomputeTensors = true;
+cfg.nonlinear.maxTensorModes = 40;
+
 % Dowell 一阶活塞/准定常气动力参数。
 cfg.aero.enabled = true;
 cfg.aero.Mach = 2.0;
