@@ -13,7 +13,7 @@ cfg = defaultPanelConfig();
 % 该点在文中约为 lambda=1000 时进入 flutter。
 lambdaDowell = 1000.0;          % Dowell 无量纲动压 lambda=2*q*a^3/(D*sqrt(M^2-1))
 riseToThickness = 4.0;          % H/h
-massRatioOverMach = 0.1;        % Part I 常用 mu/M，保留气动阻尼量级
+soundSpeed = 340.0;             % 参考声速，用于闭合 U_inf = Mach*a_sound
 
 % 几何与材料：方板、薄铝板；a/h=500 只用于把无量纲算例落到 SI 单位。
 cfg.domain.a = 0.50;
@@ -53,10 +53,10 @@ betaDowell = sqrt(cfg.aero.Mach^2 - 1.0);
 cfg.aero.dynamicPressure = lambdaDowell * abdDowell.D(1, 1) * betaDowell / ...
     (2.0 * cfg.domain.a^3);
 
-% 由 mu/M = rho_inf*a/(rho_plate*h*M) 反算 rho_inf，并保持 q_inf=0.5*rho_inf*U^2。
-cfg.aero.rhoInf = massRatioOverMach * cfg.aero.Mach * ...
-    cfg.material.rho * cfg.material.h / cfg.domain.a;
-cfg.aero.UInf = sqrt(2.0 * cfg.aero.dynamicPressure / cfg.aero.rhoInf);
+% 保持 Mach、U_inf、rho_inf 与 q_inf 自洽：
+% U_inf = Mach*a_sound，q_inf = 0.5*rho_inf*U_inf^2。
+cfg.aero.UInf = cfg.aero.Mach * soundSpeed;
+cfg.aero.rhoInf = 2.0 * cfg.aero.dynamicPressure / cfg.aero.UInf^2;
 
 % Dowell 1970 说明计算使用六个流向模态；这里只取第一展向模态。
 cfg.ritz.mMax = 6;
@@ -107,8 +107,10 @@ addpoints(lineW, out.t, 1.0e3 * out.probe(3, :));
 drawnow;
 
 fprintf("Modes: %d, dofs: %d\n", model.nMode, model.ndof);
-fprintf("Dowell case: lambda = %.6g, q_inf = %.6e Pa, H/h = %.6g, mu/M = %.6g\n", ...
-    lambdaDowell, cfg.aero.dynamicPressure, riseToThickness, massRatioOverMach);
+fprintf("Dowell case: lambda = %.6g, q_inf = %.6e Pa, H/h = %.6g\n", ...
+    lambdaDowell, cfg.aero.dynamicPressure, riseToThickness);
+fprintf("Aero closure: Mach = %.6g, a_sound = %.6e m/s, U_inf = %.6e m/s, rho_inf = %.6e kg/m^3\n", ...
+    cfg.aero.Mach, soundSpeed, cfg.aero.UInf, cfg.aero.rhoInf);
 fprintf("Probe point: xi1 = %.6g m, xi2 = %.6g m\n", probeXi1, probeXi2);
 fprintf("Final probe w = %.6e m\n", out.probe(3, end));
 fprintf("Max probe |w| = %.6e m\n", max(abs(out.probe(3, :))));
