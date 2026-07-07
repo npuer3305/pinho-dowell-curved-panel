@@ -223,11 +223,17 @@ cfg.quad.ny = 10;
 cfg.aero.enabled = true;
 cfg.aero.Mach = 2.0;
 cfg.aero.rhoInf = 0.0889;
-cfg.aero.UInf = 680.0;
+cfg.aero.soundSpeed = 340.0;
+cfg.aero.UInf = cfg.aero.Mach * cfg.aero.soundSpeed;
+cfg.aero.dynamicPressure = [];
 cfg.aero.flowAngle = 0.0;
 cfg.aero.includeDamping = true;
 cfg.aero.pressureSign = -1.0;
 ```
+
+若 `cfg.aero.dynamicPressure = []`，程序按 `q_inf = 0.5*rhoInf*(Mach*soundSpeed)^2`
+正向计算动压；线性动压扫描也使用用户给定的 `rhoInf` 与 `soundSpeed`
+计算每个动压点对应的 `Mach`，不会反算空气密度或声速。
 
 时域积分：
 

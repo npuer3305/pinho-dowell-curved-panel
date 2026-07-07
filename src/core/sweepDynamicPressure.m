@@ -1,7 +1,7 @@
 function sweep = sweepDynamicPressure(cfg, qGrid)
 %SWEEPDYNAMICPRESSURE Rebuild models and track max real linear eigenvalue.
 % 对一组物理动压逐点重建气动力矩阵，并记录线性化状态矩阵最大实部。
-% 扫描时同步更新 Mach 与 UInf，避免“输出 Mach”和“实际气动力 Mach”不一致。
+% 扫描时用显式 rhoInf 与 soundSpeed 更新 Mach 与 UInf。
 qGrid = qGrid(:);
 growth = zeros(size(qGrid));
 freq = zeros(size(qGrid));
@@ -14,7 +14,7 @@ for i = 1:numel(qGrid)
 
     if isfinite(machGrid(i)) && machGrid(i) > 1.0
         cfg.aero.Mach = machGrid(i);
-        cfg.aero.UInf = sqrt(2.0 * qGrid(i) / cfg.aero.rhoInf);
+        cfg.aero.UInf = cfg.aero.Mach * cfg.aero.soundSpeed;
     else
         growth(i) = NaN;
         freq(i) = NaN;
@@ -47,16 +47,16 @@ end
 end
 
 function mach = dynamicPressureToMach(cfg, qGrid)
-%DYNAMICPRESSURETOMACH 由动压反算 Mach。
-% 假设 rho_inf 与参考声速 a_ref=UInf/Mach 在扫描中保持不变。
-if cfg.aero.rhoInf <= 0 || cfg.aero.UInf <= 0 || cfg.aero.Mach <= 0
+%DYNAMICPRESSURETOMACH 由 q=0.5*rho_inf*(Mach*a_sound)^2 计算 Mach。
+% rho_inf 与 a_sound 必须显式给出，不在这里反算。
+if cfg.aero.rhoInf <= 0 || ~isfield(cfg.aero, "soundSpeed") || ...
+        isempty(cfg.aero.soundSpeed) || cfg.aero.soundSpeed <= 0
     mach = NaN(size(qGrid));
     return;
 end
 
-aRef = cfg.aero.UInf / cfg.aero.Mach;
 uGrid = sqrt(max(2.0 * qGrid / cfg.aero.rhoInf, 0.0));
-mach = uGrid / aRef;
+mach = uGrid / cfg.aero.soundSpeed;
 end
 
 function lambda = dowellNondimDynamicPressure(cfg, qGrid, machGrid)

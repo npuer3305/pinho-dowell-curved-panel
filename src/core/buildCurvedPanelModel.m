@@ -12,6 +12,7 @@ basis = makeRitzSet(cfg.ritz.mMax, cfg.ritz.nMax, cfg.domain, cfg.ritz);
 dofs = dofMap(basis.count);
 ndof = numel(dofs.all);
 abd0 = makeABD(cfg.material);
+cfg = normalizeAeroFlow(cfg);
 
 [xq, wx] = gaussLegendre(cfg.quad.nx, 0.0, cfg.domain.a);
 [yq, wy] = gaussLegendre(cfg.quad.ny, 0.0, cfg.domain.b);
@@ -107,6 +108,24 @@ if shouldPrecomputeNonlinearTensors(cfg, ndof)
 else
     model.nl.enabled = false;
     model.nl.reason = "disabled-or-too-many-dofs";
+end
+end
+
+function cfg = normalizeAeroFlow(cfg)
+%NORMALIZEAEROFLOW 用显式 Mach、声速和密度闭合来流量。
+if ~isfield(cfg, "aero") || ~cfg.aero.enabled
+    return;
+end
+
+if isfield(cfg.aero, "soundSpeed") && ~isempty(cfg.aero.soundSpeed)
+    if cfg.aero.soundSpeed <= 0
+        error("buildCurvedPanelModel:soundSpeed", "cfg.aero.soundSpeed must be positive.");
+    end
+    cfg.aero.UInf = cfg.aero.Mach * cfg.aero.soundSpeed;
+end
+
+if ~isfield(cfg.aero, "dynamicPressure") || isempty(cfg.aero.dynamicPressure)
+    cfg.aero.dynamicPressure = 0.5 * cfg.aero.rhoInf * cfg.aero.UInf^2;
 end
 end
 

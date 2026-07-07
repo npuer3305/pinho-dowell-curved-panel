@@ -9,11 +9,12 @@ cfg = defaultPanelConfig();
 
 % Dowell 1969/1970 经典曲板算例参数覆盖。
 % 论文结果主要以无量纲量给出；下面 SI 参数仅作为换算载体。
-% 采用 Dowell 1970 Fig. 4 的典型点：方板 a/b=1，Tx=Ty≈8H/h，H/h=4，
-% 该点在文中约为 lambda=1000 时进入 flutter。
-lambdaDowell = 1000.0;          % Dowell 无量纲动压 lambda=2*q*a^3/(D*sqrt(M^2-1))
+% 采用 Dowell 1970 Fig. 4 的典型几何：方板 a/b=1，Tx=Ty≈8H/h，H/h=4。
+% 文中该几何约在 lambda=1000 时进入 flutter；本脚本不反算来流参数，
+% 而是由下面给定的 rho_inf、a_sound 和 Mach 正向计算当前 lambda。
 riseToThickness = 4.0;          % H/h
-soundSpeed = 340.0;             % 参考声速，用于闭合 U_inf = Mach*a_sound
+airDensity = 0.0889;            % 空气密度 rho_inf，kg/m^3
+soundSpeed = 340.0;             % 参考声速 a_sound，m/s
 
 % 几何与材料：方板、薄铝板；a/h=500 只用于把无量纲算例落到 SI 单位。
 cfg.domain.a = 0.50;
@@ -47,16 +48,15 @@ cfg.structural.zeta = 0.0;
 cfg.loads.pressure = 0.0;
 cfg.loads.thermalResultants = [0.0; 0.0; 0.0];
 
-% 由 Dowell 无量纲动压 lambda 换算物理动压 q_inf。
+% 由给定 rho_inf、a_sound 和 Mach 正向计算 U_inf、q_inf 与对应 Dowell lambda。
+cfg.aero.rhoInf = airDensity;
+cfg.aero.soundSpeed = soundSpeed;
+cfg.aero.UInf = cfg.aero.Mach * cfg.aero.soundSpeed;
+cfg.aero.dynamicPressure = 0.5 * cfg.aero.rhoInf * cfg.aero.UInf^2;
 abdDowell = makeABD(cfg.material);
 betaDowell = sqrt(cfg.aero.Mach^2 - 1.0);
-cfg.aero.dynamicPressure = lambdaDowell * abdDowell.D(1, 1) * betaDowell / ...
-    (2.0 * cfg.domain.a^3);
-
-% 保持 Mach、U_inf、rho_inf 与 q_inf 自洽：
-% U_inf = Mach*a_sound，q_inf = 0.5*rho_inf*U_inf^2。
-cfg.aero.UInf = cfg.aero.Mach * soundSpeed;
-cfg.aero.rhoInf = 2.0 * cfg.aero.dynamicPressure / cfg.aero.UInf^2;
+lambdaDowell = 2.0 * cfg.aero.dynamicPressure * cfg.domain.a^3 / ...
+    (abdDowell.D(1, 1) * betaDowell);
 
 % Dowell 1970 说明计算使用六个流向模态；这里只取第一展向模态。
 cfg.ritz.mMax = 6;
@@ -110,7 +110,7 @@ fprintf("Modes: %d, dofs: %d\n", model.nMode, model.ndof);
 fprintf("Dowell case: lambda = %.6g, q_inf = %.6e Pa, H/h = %.6g\n", ...
     lambdaDowell, cfg.aero.dynamicPressure, riseToThickness);
 fprintf("Aero closure: Mach = %.6g, a_sound = %.6e m/s, U_inf = %.6e m/s, rho_inf = %.6e kg/m^3\n", ...
-    cfg.aero.Mach, soundSpeed, cfg.aero.UInf, cfg.aero.rhoInf);
+    cfg.aero.Mach, cfg.aero.soundSpeed, cfg.aero.UInf, cfg.aero.rhoInf);
 fprintf("Probe point: xi1 = %.6g m, xi2 = %.6g m\n", probeXi1, probeXi2);
 fprintf("Final probe w = %.6e m\n", out.probe(3, end));
 fprintf("Max probe |w| = %.6e m\n", max(abs(out.probe(3, :))));
