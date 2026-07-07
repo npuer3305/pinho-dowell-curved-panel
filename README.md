@@ -1,61 +1,358 @@
 # Pinho-Dowell 三维曲板颤振仿真代码
 
-本目录给出第一版可运行内核：将 Pinho 等人的统一 Ritz 壳几何框架用于 Dowell 曲板/壁板颤振模型，并拓展到三维曲面中面。
+本项目用于建立和求解三参数三维曲板/壁板的非线性气动弹性响应模型。代码保留 MATLAB 三参数位移场 `u1, u2, w`，其余建模环节尽量对标 ShellPy 的三参数 Sanders-Koiter 分支，并耦合 Dowell 一阶活塞/准定常气动力。
 
-## 方法主线
-
-给定曲板中面
-
-```text
-R = R(xi1, xi2)
-```
-
-代码自动计算 Pinho 几何量 `a_{alpha beta}`、`b_{alpha beta}`、`Gamma^gamma_{alpha beta}` 和 `sqrt(a)`，构造三参数薄壳 von Karman 应变
-
-```text
-eps^0_{alpha beta}
-= 1/2 (u_{alpha|beta} + u_{beta|alpha})
-  - b_{alpha beta} w
-  + 1/2 w_{|alpha} w_{|beta}.
-```
-
-通过 ABD 本构形成结构势能，用 Ritz 正弦基离散 `u1, u2, w`，再叠加 Dowell 一阶准定常/活塞气动力，得到
+最终降阶方程为：
 
 ```text
 M qdd + (Cs + Ca) qd + (Ks + Ka) q + fnl(q)
-  = Fcurv + Qp + QT.
+  = Fcurv + Qp + QT
 ```
 
-## 快速运行
+其中 `q=[u1 模态; u2 模态; w 模态]`。
+
+## 快速开始
 
 在 MATLAB 中运行：
 
 ```matlab
-cd('D:\飞行器壁板可靠性\三维曲板\仿真代码')
-run('tests\test_flat_plate_limit.m')
-run('examples\demo_curved_panel.m')
+cd("D:\飞行器壁板可靠性\三维曲板\仿真代码")
+addpath(genpath("src"))
 ```
 
-线性动压扫描：
+运行平板退化测试：
 
 ```matlab
-run('examples\scan_flutter_pressure.m')
+run("tests\test_flat_plate_limit.m")
 ```
 
-## 目录
+运行曲板非线性响应实时绘图示例：
 
-- `docs/derivation.md`：建模与响应求解公式。
-- `src/geometry`：Pinho 中面几何。
-- `src/ritz`：Ritz 基函数。
-- `src/core`：矩阵组装、非线性内力、气动力、时域响应。
-- `examples`：曲板响应和线性动压扫描示例。
-- `tests`：平板退化验证。
+```matlab
+run("examples\demo_curved_panel.m")
+```
 
-## 当前版本假设
+运行线性化动压扫描：
 
-- 参数域为矩形，第一版采用正弦 Ritz 基，适合先做简支/位移约束型退化验证。
-- 壳模型为三参数 Kirchhoff-Love 浅壳近似，弯曲曲率采用 `kappa = -w_{|alpha beta}`。
-- 默认材料为各向同性 ABD；也可在 `cfg.material.ABD` 输入自定义 `6 x 6` ABD 矩阵。
-- Dowell 气动采用一阶活塞/准定常形式，流向由 `cfg.aero.flowAngle` 指定。
+```matlab
+run("examples\scan_flutter_pressure.m")
+```
 
-后续可在同一接口内替换 Pinho 富集三角基、复杂边界条件和复合材料层合 ABD。
+运行 Dowell 1970 Fig. 2 非线性时域对比：
+
+```matlab
+run("examples\compare_dowell1970_fig2.m")
+```
+
+## 主要功能
+
+1. **Pinho 中面几何计算**
+
+   给定中面 `R(xi1, xi2)`，自动计算：
+
+   ```text
+   a_{alpha beta}, a^{alpha beta}, b_{alpha beta},
+   sqrt(a), C^i_{j alpha}, curvature_mixed
+   ```
+
+   对应文件：
+
+   ```text
+   src/geometry/pinhoGeometryAt.m
+   src/geometry/surfacePoint.m
+   ```
+
+2. **ShellPy 对标三参数 Sanders-Koiter 结构模型**
+
+   线性应变采用 Sanders-Koiter 膜应变和曲率变化，非线性项采用完整三参数 Green-Lagrange 二次膜应变：
+
+   ```text
+   gamma_nl_{alpha beta}
+     = 1/2 g^{pi} u_{i|alpha} u_{p|beta}
+   ```
+
+   对应文件：
+
+   ```text
+   src/core/strainMatricesAt.m
+   src/core/internalForceQuadrature.m
+   ```
+
+3. **曲坐标质量矩阵**
+
+   质量矩阵包含曲面逆度量、厚度方向惯性矩和 shifter determinant 修正，比简单 `rho*h*S'*S` 更接近 ShellPy 的曲壳动能形式。
+
+   对应文件：
+
+   ```text
+   src/core/buildCurvedPanelModel.m
+   ```
+
+4. **ABD 本构**
+
+   默认使用各向同性平面应力材料生成 ABD；也可以直接传入自定义 `6 x 6` ABD 矩阵。
+
+   对应文件：
+
+   ```text
+   src/config/makeABD.m
+   ```
+
+5. **Dowell 气动力**
+
+   包含一阶活塞/准定常气动力：
+
+   ```text
+   p_a = sigma 2 q_inf/sqrt(M_inf^2-1)
+         [d(w+z0)/ds + piston damping term]
+   ```
+
+   气动力生成 `Ka, Ca, Fcurv`，并耦合到最终动力学方程。
+
+6. **线性颤振动压扫描**
+
+   通过线性化状态矩阵最大实部判断颤振：
+
+   ```text
+   d/dt [q; qd] = A [q; qd]
+   ```
+
+   扫描脚本会打印：
+
+   ```text
+   临界颤振动压 q_f
+   临界颤振马赫数 M_f
+   Dowell 无量纲动压 lambda_f
+   ```
+
+7. **非线性时域响应**
+
+   使用 `ode45` 对非线性降阶方程进行时域积分。`demo_curved_panel.m` 会实时绘制参数点 `(0.75a, 0.5b)` 的横向位移 `w(t)`。
+
+8. **非线性张量预计算**
+
+   完整三参数非线性内力可写为：
+
+   ```text
+   f_int(q) = Ks*q + T2(q,q) + T3(q,q,q)
+   ```
+
+   当自由度数不大时，代码会预积分 `T2/T3` 加速时域响应；自由度过大时自动回退到逐 Gauss 点积分，以避免内存爆炸。
+
+## 参数在哪里改
+
+主要参数都在：
+
+```text
+src/config/defaultPanelConfig.m
+```
+
+常用配置如下。
+
+板尺寸：
+
+```matlab
+cfg.domain.a = 0.50;
+cfg.domain.b = 0.35;
+```
+
+曲面类型：
+
+```matlab
+cfg.surface.kind = "flat";        % 平板
+cfg.surface.kind = "parabolic";   % 抛物曲面
+cfg.surface.kind = "cylindrical"; % 圆柱曲面
+cfg.surface.kind = "custom";      % 用户自定义 R(xi1,xi2)
+```
+
+抛物曲面矢高：
+
+```matlab
+cfg.surface.Hx = 0.004;
+cfg.surface.Hy = -0.002;
+cfg.surface.Hxy = 0.000;
+```
+
+材料和厚度：
+
+```matlab
+cfg.material.E = 70.0e9;
+cfg.material.nu = 0.33;
+cfg.material.rho = 2700.0;
+cfg.material.h = 1.0e-3;
+```
+
+自定义 ABD：
+
+```matlab
+cfg.material.ABD = ABD6x6;
+```
+
+Ritz 模态阶数：
+
+```matlab
+cfg.ritz.mMax = 3;
+cfg.ritz.nMax = 2;
+```
+
+Gauss 积分点数：
+
+```matlab
+cfg.quad.nx = 10;
+cfg.quad.ny = 10;
+```
+
+气动力参数：
+
+```matlab
+cfg.aero.enabled = true;
+cfg.aero.Mach = 2.0;
+cfg.aero.rhoInf = 0.0889;
+cfg.aero.UInf = 680.0;
+cfg.aero.flowAngle = 0.0;
+cfg.aero.includeDamping = true;
+cfg.aero.pressureSign = -1.0;
+```
+
+时域积分：
+
+```matlab
+cfg.time.tspan = [0.0, 0.015];
+cfg.time.initialW = 0.10 * cfg.material.h;
+cfg.time.relTol = 1.0e-6;
+cfg.time.absTol = 1.0e-8;
+```
+
+非线性张量预计算：
+
+```matlab
+cfg.nonlinear.precomputeTensors = true;
+cfg.nonlinear.maxTensorDofs = 45;
+```
+
+## 示例脚本
+
+### `examples/demo_curved_panel.m`
+
+非线性曲板响应示例。默认会：
+
+- 组装 Pinho-Dowell 曲板模型；
+- 对第一个 `w` 模态施加初始扰动；
+- 用 `ode45` 积分；
+- 实时绘制 `(0.75a, 0.5b)` 处的 `w(t)`；
+- 打印该点和中心点的最终位移、最大位移。
+
+如果运行很慢，可以先降低：
+
+```matlab
+cfg.ritz.mMax = 3;
+cfg.ritz.nMax = 2;
+cfg.time.tspan = [0.0, 0.012];
+```
+
+### `examples/scan_flutter_pressure.m`
+
+线性动压扫描示例。会输出临界颤振动压、临界 Mach 数和 Dowell 无量纲动压。
+
+### `examples/compare_dowell1970_fig2.m`
+
+读取 WebPlotDigitizer 导出的 `Dowell 1970 Fig. 2` 三条曲线数据，用非线性时域方法搜索临界无量纲动压，并与文献数据同图对比。
+
+## 核心函数
+
+```text
+buildCurvedPanelModel(cfg)
+```
+
+组装模型，输出 `model.M, model.Ks, model.Cs, model.Ka, model.Ca, model.Fcurv` 等。
+
+```text
+internalForce(model, q)
+```
+
+计算完整结构内力 `f_int(q)`，自动选择张量预计算或逐 Gauss 点积分。
+
+```text
+responseRHS(t, y, model)
+```
+
+返回一阶状态方程右端 `[qd; qdd]`。
+
+```text
+simulateResponse(model, tspan, y0)
+```
+
+一次性时域积分，并返回 `out.t, out.q, out.qd, out.center`。
+
+```text
+sweepDynamicPressure(cfg, qGrid)
+```
+
+线性化动压扫描，返回增长率、频率、临界动压、临界 Mach 和无量纲动压。
+
+```text
+evaluateDisplacementAt(model, xi1, xi2, q)
+```
+
+根据广义坐标恢复指定参数点位移 `[u1; u2; w]`。
+
+## 计算为什么会慢
+
+当前模型对标 ShellPy 后，非线性项从旧版 `w`-only von Karman 扩展为完整三参数 Green-Lagrange 项。若 `ndof` 较大且张量预计算关闭，则每一次 `ode45` 右端函数都会遍历所有 Gauss 点重新计算非线性内力。
+
+典型耗时来源：
+
+```text
+responseRHS
+  internalForce
+    internalForceQuadrature
+      nonlinearMembraneStrainAndGradient
+```
+
+加速建议：
+
+- 降低 `cfg.ritz.mMax, cfg.ritz.nMax`；
+- 降低 `cfg.quad.nx, cfg.quad.ny`；
+- 缩短 `cfg.time.tspan`；
+- 提高 `cfg.nonlinear.maxTensorDofs` 以启用张量预计算，但会增加内存；
+- 对大规模算例考虑固定步积分、MEX、并行化或进一步张量化。
+
+## 验证
+
+运行：
+
+```matlab
+run("tests\test_flat_plate_limit.m")
+```
+
+该测试会检查：
+
+- 平板曲率退化为零；
+- 面积因子为一；
+- 质量矩阵和刚度矩阵对称；
+- 质量矩阵正定；
+- 零位移内力为零；
+- 张量预计算内力与逐积分点内力一致；
+- 非线性内力随振幅增大。
+
+## 目录结构
+
+```text
+docs/derivation.md              建模与响应求解公式
+examples/demo_curved_panel.m    非线性响应实时绘图示例
+examples/scan_flutter_pressure.m 线性动压扫描
+examples/compare_dowell1970_fig2.m Dowell 1970 Fig. 2 对比
+src/config                      参数和 ABD
+src/geometry                    Pinho/ShellPy 中面几何
+src/ritz                        Ritz 正弦基
+src/core                        矩阵组装、内力、响应、动压扫描
+src/utils                       自由度映射和 Gauss 积分
+tests                           平板退化测试
+```
+
+## 当前限制
+
+- 当前保留三参数 `u1,u2,w`，不是 ShellPy 的 FSDT7/EAS 六参数模型。
+- 默认 Ritz 基为正弦基，更适合简支/位移约束型验证。
+- 自定义 ABD 被视为已经处于目标工程 Voigt 记号和目标壳坐标下，不再自动材料坐标转换。
+- 高阶模态下完整三参数非线性非常耗时，需要控制阶数或启用更强的加速策略。
