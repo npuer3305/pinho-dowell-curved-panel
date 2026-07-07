@@ -1,205 +1,207 @@
 # 建模与响应求解公式
 
-## 1. 中面几何
+## 1. 对标范围
 
-令曲板中面由参数坐标 `xi^1, xi^2` 描述：
-
-```text
-R = R(xi^1, xi^2),    0 <= xi^1 <= a,    0 <= xi^2 <= b.
-```
-
-Pinho 几何计算从位置矢量开始：
+当前 MATLAB 代码保留三参数位移场
 
 ```text
-a_alpha = R_,alpha,
-n = (a_1 x a_2) / |a_1 x a_2|,
-a_{alpha beta} = a_alpha . a_beta,
-sqrt(a) = sqrt(det[a_{alpha beta}]),
-b_{alpha beta} = n . R_,alpha beta.
+q = [u_1 modes, u_2 modes, w modes]^T
 ```
 
-Christoffel 符号采用
+其余建模环节尽量对标 ShellPy 的三参数 Sanders-Koiter 分支，而不是
+ShellPy 的 FSDT7/EAS 六参数分支。也就是说，代码采用：
+
+- Pinho 中面微分几何；
+- ShellPy 风格三维 Christoffel 符号；
+- Sanders-Koiter 线性膜应变和曲率变化；
+- 完整三参数 Green-Lagrange 二次膜应变；
+- 曲坐标度量质量矩阵；
+- shifter determinant 厚度修正；
+- Dowell 一阶活塞/准定常气动力。
+
+## 2. 中面几何
+
+中面由
 
 ```text
-Gamma^gamma_{alpha beta}
-= a^{gamma delta} a_delta . R_,alpha beta.
+R = R(xi^1, xi^2)
 ```
 
-其中 `a^{alpha beta}` 是 `a_{alpha beta}` 的逆。代码文件：
+定义。代码在每个积分点计算
+
+```text
+a_alpha = R_,alpha
+n = (a_1 x a_2)/|a_1 x a_2|
+a_{alpha beta} = a_alpha . a_beta
+a^{alpha beta} = inv(a_{alpha beta})
+b_{alpha beta} = n . R_,alpha beta
+sqrt(a) = |a_1 x a_2|
+```
+
+ShellPy 使用的三维 Christoffel 符号写作
+
+```text
+C^i_{j alpha} = A^i . A_{j,alpha},   i,j=1,2,3
+```
+
+其中 `A_1=a_1, A_2=a_2, A_3=n`。代码文件：
 
 ```text
 src/geometry/pinhoGeometryAt.m
 ```
 
-## 2. 三参数薄壳 von Karman 应变
+## 3. 三参数 Sanders-Koiter 线性应变
 
-位移写成中面切向协变分量和法向位移：
-
-```text
-u = u_1 a^1 + u_2 a^2 + w n.
-```
-
-协变导数为
+位移写成曲面基分量：
 
 ```text
-u_{alpha|beta} = u_{alpha,beta} - Gamma^gamma_{alpha beta} u_gamma,
-w_{|alpha} = w_,alpha.
+u = u_1 A^1 + u_2 A^2 + w A^3
 ```
 
-采用图中给出的曲壳 von Karman 膜应变：
+一阶协变导数：
 
 ```text
-eps^0_{alpha beta}
-= 1/2 (u_{alpha|beta} + u_{beta|alpha})
-  - b_{alpha beta} w
-  + 1/2 w_{|alpha} w_{|beta}.
+u_{i|alpha} = u_{i,alpha} - C^j_{i alpha} u_j
 ```
 
-第一版弯曲曲率变化取浅壳 Kirchhoff-Love 形式：
+线性膜应变：
 
 ```text
-kappa_{alpha beta} = -w_{|alpha beta},
-w_{|alpha beta} = w_,alpha beta - Gamma^gamma_{alpha beta} w_,gamma.
+gamma_{alpha beta}
+  = 1/2 (u_{alpha|beta} + u_{beta|alpha})
 ```
 
-在工程 Voigt 记号中：
+曲率变化采用 ShellPy Sanders-Koiter 形式：
 
 ```text
-eps = [eps11, eps22, 2 eps12]^T,
-kap = [kap11, kap22, 2 kap12]^T.
+rho_{alpha beta}
+  = C^gamma_{alpha beta} w_{|gamma}
+    - w_{|alpha beta}
+    - 1/2 (K^s_alpha gamma_{beta s}
+           + K^s_beta gamma_{alpha s})
 ```
 
-## 3. ABD 势能与内力
-
-结构势能为
+工程 Voigt 记号：
 
 ```text
-Pi_s = 1/2 int_Omega
-       [eps; kap]^T [A B; B^T D] [eps; kap] sqrt(a) dxi^1 dxi^2.
+gamma = [gamma_11, gamma_22, gamma_12 + gamma_21]^T
+rho   = [rho_11,   rho_22,   rho_12   + rho_21]^T
 ```
 
-虚功给出结构内力
-
-```text
-f_int(q) = partial Pi_s / partial q
-         = Ks q + f_nl(q).
-```
-
-代码中没有手写三阶/四阶非线性刚度张量，而是在每个积分点由当前 `w_,1, w_,2` 直接构造非线性应变导数：
-
-```text
-delta eps11 = delta u_{1|1} - b11 delta w + w_,1 delta w_,1,
-delta eps22 = delta u_{2|2} - b22 delta w + w_,2 delta w_,2,
-delta gamma12 = delta u_{1|2} + delta u_{2|1}
-                - 2 b12 delta w
-                + w_,2 delta w_,1 + w_,1 delta w_,2.
-```
-
-对应代码：
+代码文件：
 
 ```text
 src/core/strainMatricesAt.m
+```
+
+## 4. Green-Lagrange 非线性膜应变
+
+对标 ShellPy 的三参数 Koiter 二次项：
+
+```text
+gamma^nl_{alpha beta}
+  = 1/2 g^{pi} u_{i|alpha} u_{p|beta}
+```
+
+这里所有三个位移分量 `u_1,u_2,w` 都参与二次项，不再是旧版只含
+`w_,alpha w_,beta` 的浅壳 von Karman 近似。
+
+逐积分点内力：
+
+```text
+epsilon = Bm q + gamma^nl(q)
+rho     = Bk q
+N       = A epsilon + B rho
+M       = B^T epsilon + D rho
+f_int   = integral [(Bm + Gnl)^T N + Bk^T M] sqrt(a) dxi1 dxi2
+```
+
+代码文件：
+
+```text
+src/core/internalForceQuadrature.m
+```
+
+## 5. 本构与 shifter 厚度修正
+
+若未提供自定义 ABD，代码先构造局部平面应力矩阵 `Q`，再按 ShellPy 的
+
+```text
+C_shell = T^T Q T
+```
+
+转到曲坐标壳框架。厚度积分包含 shifter determinant：
+
+```text
+det(I + z K) = 1 + tr(K) z + det(K) z^2
+```
+
+于是
+
+```text
+A = C_shell int det(I+zK) dz
+B = C_shell int z det(I+zK) dz
+D = C_shell int z^2 det(I+zK) dz
+```
+
+若用户提供 `cfg.material.ABD`，代码认为该 ABD 已经是目标工程 Voigt 记号下
+的积分结果，不再二次转换。
+
+## 6. 质量矩阵
+
+质量矩阵对标 ShellPy 三参数质量形式：
+
+```text
+M_ij = integral rho g^{ab}
+       (u_a^i + z mu_a^i)(u_b^j + z mu_b^j)
+       det(I+zK) sqrt(a) dz dxi1 dxi2
+```
+
+其中
+
+```text
+mu_1 = -u^3_|1
+mu_2 = -u^3_|2
+mu_3 =  u^1_|1 + u^2_|2
+```
+
+这比旧版 `rho*h*S^T*S` 更接近 ShellPy 的曲坐标动能。
+
+## 7. 张量预计算
+
+完整三参数非线性内力可写为
+
+```text
+f_int(q) = Ks q + T2(q,q) + T3(q,q,q)
+```
+
+代码将积分点循环预压缩为 `T2/T3`。由于 `T3` 按 `ndof^4` 增长，配置项
+`cfg.nonlinear.maxTensorDofs` 控制是否启用；超过上限时自动回退到逐 Gauss
+点积分。
+
+代码文件：
+
+```text
+src/core/precomputeNonlinearTensors.m
 src/core/internalForce.m
-src/core/nonlinearForce.m
 ```
 
-## 4. Ritz 离散
+## 8. Dowell 气动力和最终方程
 
-第一版采用矩形域正弦 Ritz 基：
+Dowell 一阶活塞/准定常气动力仍只作用于横向位移 `w`：
 
 ```text
-phi_mn = sin(m pi xi^1 / a) sin(n pi xi^2 / b).
+p_a = sigma 2 q_inf/sqrt(M_inf^2-1)
+      [ d(w+z0)/ds
+        + ((M_inf^2-2)/(M_inf^2-1)) (1/U_inf) dw/dt ]
 ```
 
-位移展开为
-
-```text
-u_1 = sum_i U_i(t) phi_i,
-u_2 = sum_i V_i(t) phi_i,
-w   = sum_i W_i(t) phi_i.
-```
-
-广义坐标为
-
-```text
-q = [U_1 ... U_N, V_1 ... V_N, W_1 ... W_N]^T.
-```
-
-## 5. Dowell 一阶活塞气动力
-
-沿参数域内方向
-
-```text
-s = cos(theta) xi^1 + sin(theta) xi^2
-```
-
-取一阶准定常/活塞压力：
-
-```text
-p_a = sigma 2 q_inf / beta
-      [ partial(w + z0)/partial s
-        + ((M_inf^2 - 2)/(M_inf^2 - 1)) (1/U_inf) partial w / partial t ],
-beta = sqrt(M_inf^2 - 1).
-```
-
-其中 `z0 = R_3(xi^1, xi^2)`，`sigma = cfg.aero.pressureSign` 控制气动压力正负约定。由虚功
-
-```text
-delta W_a = int_Omega p_a delta w sqrt(a) dOmega
-```
-
-得到等效项
-
-```text
-Qa = QaK q + QaC qd + Fcurv.
-```
-
-移到方程左端后：
-
-```text
-Ka = -QaK,
-Ca = -QaC,
-Fcurv = int_Omega sigma 2 q_inf/beta
-        phi_i partial z0/partial s sqrt(a) dOmega.
-```
-
-这正对应 Dowell 曲板模型中“由固有曲率引起的静气动载荷”。
-
-## 6. 最终降阶方程
-
-综合结构、阻尼、气动、静压和热载荷：
+最终降阶方程：
 
 ```text
 M qdd + (Cs + Ca) qd + (Ks + Ka) q + f_nl(q)
-  = Fcurv + Qp + QT.
+  = Fcurv + Qp + QT
 ```
 
-线性稳定性分析使用
-
-```text
-d/dt [q; qd] =
-[ 0              I
- -M^-1(Ks+Ka)   -M^-1(Cs+Ca) ] [q; qd].
-```
-
-非线性响应用 `ode45` 积分：
-
-```text
-qdd = M \ (Fstatic - (Cs+Ca) qd - Ka q - f_int(q)).
-```
-
-对应代码：
-
-```text
-src/core/buildCurvedPanelModel.m
-src/core/responseRHS.m
-src/core/simulateResponse.m
-src/core/linearStateMatrix.m
-src/core/sweepDynamicPressure.m
-```
-
-## 7. 与 Dowell/Pinho 的关系
-
-- 当 `surface.kind = "flat"` 且 `b_{alpha beta}=0` 时，膜应变退化为平板 von Karman 形式。
-- 当只保留一个跨向模态并令曲率只沿流向变化时，模型退化到 Dowell 曲板 Galerkin 思路。
-- 当前代码保留 Pinho 的“从中面位置矢量自动计算几何量”的优点，但第一版 Ritz 基先用正弦基，便于检查和复现实验。
+线性动压扫描现在会同步更新 `Mach` 和 `UInf`，保证输出的临界 Mach 与实际
+气动力矩阵一致。

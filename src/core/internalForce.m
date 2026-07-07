@@ -1,7 +1,7 @@
 function fint = internalForce(model, q)
-%INTERNALFORCE Structural internal force including von Karman terms.
-% 优先使用预积分张量；若未启用，则退回原 Gauss 点循环。
-
+%INTERNALFORCE Structural internal force including Green-Lagrange terms.
+% 优先使用 ShellPy 对标的预积分张量；若自由度过多或用户关闭预计算，则回退
+% 到逐 Gauss 点积分。
 q = q(:);
 
 if isfield(model, "nl") && isfield(model.nl, "enabled") && model.nl.enabled
@@ -12,16 +12,16 @@ end
 end
 
 function fint = internalForcePrecomputed(model, q)
-%INTERNALFORCEPRECOMPUTED Tensor contraction form of nonlinear force.
+%INTERNALFORCEPRECOMPUTED f=Ks*q+T2*(q,q)+T3*(q,q,q)。
 nl = model.nl;
-qw = q(nl.wDofs);
+ndof = nl.ndof;
 
-ww = kron(qw, qw);
-wq = kron(q, qw);
-www = kron(qw, ww);
+Q2 = q * q.';
+Q3 = reshape(q, ndof, 1, 1) ...
+   .* reshape(q, 1, ndof, 1) ...
+   .* reshape(q, 1, 1, ndof);
 
 fint = model.Ks * q;
-fint = fint + reshape(nl.Tww, nl.ndof, []) * ww;
-fint(nl.wDofs) = fint(nl.wDofs) + reshape(nl.Twq, nl.nMode, []) * wq;
-fint(nl.wDofs) = fint(nl.wDofs) + reshape(nl.Twww, nl.nMode, []) * www;
+fint = fint + reshape(nl.T2, ndof, []) * Q2(:);
+fint = fint + reshape(nl.T3, ndof, []) * Q3(:);
 end

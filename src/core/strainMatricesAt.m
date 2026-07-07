@@ -1,45 +1,132 @@
-function [Bm, Bk] = strainMatricesAt(vals, geom, dofs, ndof)
-%STRAINMATRICESAT Linear shallow-shell membrane and bending matrices.
-% 构造线性膜应变矩阵 Bm 和弯曲曲率矩阵 Bk。
+function [Bm, Bk, kin] = strainMatricesAt(vals, geom, dofs, ndof)
+%STRAINMATRICESAT ShellPy 对标的三参数 Sanders-Koiter 线性应变矩阵。
+% Bm 对应膜应变 gamma=[gamma11; gamma22; 2*gamma12]；
+% Bk 对应曲率变化 rho=[rho11; rho22; 2*rho12]。
+% kin 缓存每个 Ritz 自由度的位移和一阶协变导数，用于完整二次 Green-Lagrange
+% 非线性膜应变以及 ShellPy 风格质量矩阵。
 
-phi = vals.phi.';
-d1 = vals.d1.';
-d2 = vals.d2.';
-d11 = vals.d11.';
-d22 = vals.d22.';
-d12 = vals.d12.';
-
-G = geom.Gamma;
-b = geom.bCov;
-
+nMode = numel(vals.phi);
 Bm = zeros(3, ndof);
 Bk = zeros(3, ndof);
 
-% eps11 = u1|1 - b11*w
-% 第一行对应 eps11，包含 u1 的协变导数和初始曲率 -b11*w。
-Bm(1, dofs.u) = d1 - G(1, 1, 1) * phi;
-Bm(1, dofs.v) = -G(2, 1, 1) * phi;
-Bm(1, dofs.w) = -b(1, 1) * phi;
+kin.uModes = zeros(3, ndof);
+kin.dcuModes = zeros(3, 2, ndof);
+kin.muModes = zeros(3, ndof);
 
-% eps22 = u2|2 - b22*w
-% 第二行对应 eps22。
-Bm(2, dofs.u) = -G(1, 2, 2) * phi;
-Bm(2, dofs.v) = d2 - G(2, 2, 2) * phi;
-Bm(2, dofs.w) = -b(2, 2) * phi;
+for local = 1:nMode
+    modeData = modeDerivativeData(vals, local);
 
-% gamma12 = u1|2 + u2|1 - 2*b12*w
-% 第三行使用工程剪应变 gamma12=2*eps12。
-Bm(3, dofs.u) = d2 - G(1, 1, 2) * phi - G(1, 2, 1) * phi;
-Bm(3, dofs.v) = d1 - G(2, 1, 2) * phi - G(2, 2, 1) * phi;
-Bm(3, dofs.w) = -2.0 * b(1, 2) * phi;
+    col = dofs.u(local);
+    [Bm(:, col), Bk(:, col), kin.uModes(:, col), kin.dcuModes(:, :, col), kin.muModes(:, col)] = ...
+        oneDofKinematics(modeData, 1, geom);
 
-% kap = - Hessian(w), with engineering twist 2*kap12.
-% 曲率变化采用浅壳 Kirchhoff-Love 形式，协变 Hessian 扣除 Christoffel 项。
-h11 = d11 - G(1, 1, 1) * d1 - G(2, 1, 1) * d2;
-h22 = d22 - G(1, 2, 2) * d1 - G(2, 2, 2) * d2;
-h12 = d12 - G(1, 1, 2) * d1 - G(2, 1, 2) * d2;
+    col = dofs.v(local);
+    [Bm(:, col), Bk(:, col), kin.uModes(:, col), kin.dcuModes(:, :, col), kin.muModes(:, col)] = ...
+        oneDofKinematics(modeData, 2, geom);
 
-Bk(1, dofs.w) = -h11;
-Bk(2, dofs.w) = -h22;
-Bk(3, dofs.w) = -2.0 * h12;
+    col = dofs.w(local);
+    [Bm(:, col), Bk(:, col), kin.uModes(:, col), kin.dcuModes(:, :, col), kin.muModes(:, col)] = ...
+        oneDofKinematics(modeData, 3, geom);
+end
+end
+
+function data = modeDerivativeData(vals, local)
+%MODEDERIVATIVEDATA 单个 Ritz 基函数及一、二阶导数。
+data.phi = vals.phi(local);
+data.d1 = vals.d1(local);
+data.d2 = vals.d2(local);
+data.d11 = vals.d11(local);
+data.d22 = vals.d22(local);
+data.d12 = vals.d12(local);
+end
+
+function [eps0, rho, u, dcu, mu] = oneDofKinematics(data, component, geom)
+%ONEDOFKINEMATICS 与 ShellPy linear_sanders_koiter_strain_vector 对齐。
+u = zeros(3, 1);
+du = zeros(3, 2);
+ddu = zeros(3, 2, 2);
+
+u(component) = data.phi;
+du(component, 1) = data.d1;
+du(component, 2) = data.d2;
+ddu(component, 1, 1) = data.d11;
+ddu(component, 2, 2) = data.d22;
+ddu(component, 1, 2) = data.d12;
+ddu(component, 2, 1) = data.d12;
+
+dcu = firstCovariantDerivative(u, du, geom.Cext);
+ddcu = secondCovariantDerivative(u, du, ddu, dcu, geom.Cext, geom.dCext);
+
+gamma = 0.5 * (dcu(1:2, :) + dcu(1:2, :).');
+
+rhoTensor = zeros(2, 2);
+for alpha = 1:2
+    for beta = 1:2
+        value = -ddcu(3, alpha, beta);
+        for gammaIndex = 1:2
+            value = value + geom.Cext(gammaIndex, alpha, beta) * dcu(3, gammaIndex);
+        end
+        rhoTensor(alpha, beta) = value;
+    end
+end
+
+% Sanders-Koiter 曲率修正：保持刚体转动下的应变不变性。
+K = geom.curvatureMixed;
+for alpha = 1:2
+    for beta = 1:2
+        corr = 0.0;
+        for s = 1:2
+            corr = corr + K(s, alpha) * gamma(beta, s) + K(s, beta) * gamma(alpha, s);
+        end
+        rhoTensor(alpha, beta) = rhoTensor(alpha, beta) - 0.5 * corr;
+    end
+end
+
+eps0 = tensor2Voigt2D(gamma);
+rho = tensor2Voigt2D(rhoTensor);
+
+% ShellPy 三参数质量矩阵中的转动/厚度方向线性项。
+dcuContra = geom.gConExt * dcu;
+mu = zeros(3, 1);
+mu(1) = -dcuContra(3, 1);
+mu(2) = -dcuContra(3, 2);
+mu(3) = dcuContra(1, 1) + dcuContra(2, 2);
+end
+
+function dcu = firstCovariantDerivative(u, du, C)
+%FIRSTCOVARIANTDERIVATIVE u_{i|alpha}=u_{i,alpha}-C^j_{i alpha}u_j。
+dcu = zeros(3, 2);
+for i = 1:3
+    for alpha = 1:2
+        value = du(i, alpha);
+        for j = 1:3
+            value = value - C(j, i, alpha) * u(j);
+        end
+        dcu(i, alpha) = value;
+    end
+end
+end
+
+function ddcu = secondCovariantDerivative(u, du, ddu, dcu, C, dC)
+%SECONDCOVARIANTDERIVATIVE ShellPy displacement_second_covariant_derivatives。
+ddcu = zeros(3, 2, 2);
+for i = 1:3
+    for alpha = 1:2
+        for beta = 1:2
+            value = ddu(i, alpha, beta);
+            for j = 1:3
+                value = value ...
+                    - C(j, i, alpha) * du(j, beta) ...
+                    - dC(j, i, alpha, beta) * u(j) ...
+                    - C(j, i, beta) * dcu(j, alpha);
+            end
+            ddcu(i, alpha, beta) = value;
+        end
+    end
+end
+end
+
+function v = tensor2Voigt2D(t)
+%TENSOR2VOIGT2D 工程剪应变/曲率记号 [11;22;12+21]。
+v = [t(1, 1); t(2, 2); t(1, 2) + t(2, 1)];
 end

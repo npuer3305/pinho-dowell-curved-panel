@@ -1,69 +1,113 @@
 function nl = precomputeNonlinearTensors(model)
-%PRECOMPUTENONLINEARTENSORS Pre-integrate von Karman nonlinear force tensors.
-% 将积分点循环提前压缩为
-%   f_int(q) = Ks*q + Tww*(w,w) + Twq*(w,q) + Twww*(w,w,w)
-% 其中 w 为横向位移 Ritz 系数。
+%PRECOMPUTENONLINEARTENSORS 预积分完整三参数 Green-Lagrange 非线性内力张量。
+% 对标 ShellPy 的思路：积分点上的几何、基函数和本构先固定，响应时只做
+% 张量收缩：
+%   f_int(q)=Ks*q + T2*(q,q) + T3*(q,q,q)。
 
-nMode = model.nMode;
 ndof = model.ndof;
-dofs = model.dofs;
-abd = model.abd;
-
-Tww = zeros(ndof, nMode, nMode);
-Twq = zeros(nMode, nMode, ndof);
-Twww = zeros(nMode, nMode, nMode, nMode);
+T2 = zeros(ndof, ndof, ndof);
+T3 = zeros(ndof, ndof, ndof, ndof);
 
 for iq = 1:numel(model.qp)
     qp = model.qp(iq);
-    vals = qp.vals;
-    d1 = vals.d1(:);
-    d2 = vals.d2(:);
+    abd = qp.abd;
     weight = qp.weight;
+    dcuModes = qp.kin.dcuModes;
+    gConExt = qp.geom.gConExt;
 
     nLinear = abd.A * qp.Bm + abd.B * qp.Bk;
     lEnl = qp.Bm.' * abd.A + qp.Bk.' * abd.B.';
 
-    for b = 1:nMode
-        for c = 1:nMode
-            ebc = nonlinearStrainCoeff(d1, d2, b, c);
-            Tww(:, b, c) = Tww(:, b, c) + weight * (lEnl * ebc);
+    E2 = zeros(3, ndof, ndof);
+    D1 = zeros(3, ndof, ndof);
 
-            nNlin = abd.A * ebc;
-            for a = 1:nMode
-                Twww(:, a, b, c) = Twww(:, a, b, c) ...
-                    + weight * nonlinearVirtualWork(d1, d2, a, nNlin);
+    for a = 1:ndof
+        da = dcuModes(:, :, a);
+        for b = 1:ndof
+            db = dcuModes(:, :, b);
+            E2(:, a, b) = quadraticStrainCoeff(da, db, gConExt);
+            D1(:, a, b) = nonlinearGradientCoeff(da, db, gConExt);
+        end
+    end
+
+    for a = 1:ndof
+        for b = 1:ndof
+            eab = E2(:, a, b);
+            T2(:, a, b) = T2(:, a, b) + weight * (lEnl * eab);
+        end
+    end
+
+    for j = 1:ndof
+        for a = 1:ndof
+            dja = D1(:, j, a);
+            for b = 1:ndof
+                T2(j, a, b) = T2(j, a, b) + weight * (dja.' * nLinear(:, b));
             end
         end
     end
 
-    for a = 1:nMode
-        for j = 1:ndof
-            Twq(:, a, j) = Twq(:, a, j) ...
-                + weight * nonlinearVirtualWork(d1, d2, a, nLinear(:, j));
+    AE2 = zeros(3, ndof, ndof);
+    for b = 1:ndof
+        for c = 1:ndof
+            AE2(:, b, c) = abd.A * E2(:, b, c);
+        end
+    end
+
+    for j = 1:ndof
+        for a = 1:ndof
+            dja = D1(:, j, a);
+            for b = 1:ndof
+                for c = 1:ndof
+                    T3(j, a, b, c) = T3(j, a, b, c) + weight * (dja.' * AE2(:, b, c));
+                end
+            end
         end
     end
 end
 
 nl.enabled = true;
-nl.kind = "preintegrated-von-karman-tensors";
-nl.Tww = Tww;
-nl.Twq = Twq;
-nl.Twww = Twww;
-nl.nMode = nMode;
+nl.kind = "shellpy-green-lagrange-three-parameter-tensors";
+nl.T2 = T2;
+nl.T3 = T3;
 nl.ndof = ndof;
-nl.wDofs = dofs.w;
 end
 
-function ebc = nonlinearStrainCoeff(d1, d2, b, c)
-%NONLINEARSTRAINCOEFF e_nl 中 w_b*w_c 的系数。
-ebc = [ ...
-    0.5 * d1(b) * d1(c); ...
-    0.5 * d2(b) * d2(c); ...
-    d1(b) * d2(c)];
+function e = quadraticStrainCoeff(da, db, gConExt)
+%QUADRATICSTRAINCOEFF 1/2 g^{pi} da_i,a db_p,b 的 Voigt 系数。
+tensor = zeros(2, 2);
+for alpha = 1:2
+    for beta = 1:2
+        value = 0.0;
+        for p = 1:3
+            for i = 1:3
+                value = value + 0.5 * gConExt(p, i) * da(i, alpha) * db(p, beta);
+            end
+        end
+        tensor(alpha, beta) = value;
+    end
+end
+e = tensor2Voigt2D(tensor);
 end
 
-function fw = nonlinearVirtualWork(d1, d2, a, nColumn)
-%NONLINEARVIRTUALWORK G_nl(w_a)' * N 的横向力系数。
-fw = d1 * (d1(a) * nColumn(1) + d2(a) * nColumn(3)) ...
-   + d2 * (d2(a) * nColumn(2) + d1(a) * nColumn(3));
+function d = nonlinearGradientCoeff(dv, da, gConExt)
+%NONLINEARGRADIENTCOEFF delta gamma_nl 对虚位移 dv 和当前项 da 的线性系数。
+tensor = zeros(2, 2);
+for alpha = 1:2
+    for beta = 1:2
+        value = 0.0;
+        for p = 1:3
+            for i = 1:3
+                value = value + 0.5 * gConExt(p, i) * ( ...
+                    dv(i, alpha) * da(p, beta) + da(i, alpha) * dv(p, beta));
+            end
+        end
+        tensor(alpha, beta) = value;
+    end
+end
+d = tensor2Voigt2D(tensor);
+end
+
+function v = tensor2Voigt2D(t)
+%TENSOR2VOIGT2D 工程剪应变记号 [11;22;12+21]。
+v = [t(1, 1); t(2, 2); t(1, 2) + t(2, 1)];
 end

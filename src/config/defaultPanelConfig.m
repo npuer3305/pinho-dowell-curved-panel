@@ -41,6 +41,9 @@ cfg.structural.damping = "rayleigh";
 % 当横向 Ritz 模态数较大时，三阶张量会占用较多内存，可关闭或调低上限。
 cfg.nonlinear.precomputeTensors = true;
 cfg.nonlinear.maxTensorModes = 40;
+% ShellPy 对标后非线性张量包含 u/v/w 全自由度，内存按 ndof^4 增长。
+% 默认 45 个自由度以内启用预计算；更高阶模态自动回退到 Gauss 点积分。
+cfg.nonlinear.maxTensorDofs = 45;
 
 % Dowell 一阶活塞/准定常气动力参数。
 cfg.aero.enabled = true;

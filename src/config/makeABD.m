@@ -15,6 +15,7 @@ if isfield(material, "ABD") && ~isempty(material.ABD)
     abd.B = ABD(1:3, 4:6);
     abd.D = ABD(4:6, 4:6);
     abd.full = ABD;
+    abd.usesCustomABD = true;
     return;
 end
 
@@ -33,4 +34,7 @@ abd.A = h * Q;
 abd.B = zeros(3, 3);
 abd.D = h^3 / 12.0 * Q;
 abd.full = [abd.A, abd.B; abd.B.', abd.D];
+abd.Q = Q;
+abd.h = h;
+abd.usesCustomABD = false;
 end
