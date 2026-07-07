@@ -3,7 +3,6 @@ function dispOut = evaluateDisplacementAt(model, xi1, xi2, q)
 % 将 Ritz 广义坐标恢复为指定参数点的物理位移。
 
 vals = evalSineBasis(model.basis, xi1, xi2);
-phi = vals.phi(:).';
 dofs = model.dofs;
 
 if size(q, 1) ~= model.ndof && size(q, 2) == model.ndof
@@ -11,8 +10,8 @@ if size(q, 1) ~= model.ndof && size(q, 2) == model.ndof
     q = q.';
 end
 
-u = phi * q(dofs.u, :);
-v = phi * q(dofs.v, :);
-w = phi * q(dofs.w, :);
+u = vals.u.phi(:).' * q(dofs.u, :);
+v = vals.v.phi(:).' * q(dofs.v, :);
+w = vals.w.phi(:).' * q(dofs.w, :);
 dispOut = [u; v; w];
 end

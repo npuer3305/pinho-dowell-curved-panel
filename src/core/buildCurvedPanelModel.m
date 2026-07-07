@@ -8,7 +8,7 @@ function model = buildCurvedPanelModel(cfg)
 %   4) 曲坐标度量质量矩阵和 shifter 厚度修正；
 %   5) Dowell 一阶活塞/准定常气动力接口。
 
-basis = makeRitzSet(cfg.ritz.mMax, cfg.ritz.nMax, cfg.domain);
+basis = makeRitzSet(cfg.ritz.mMax, cfg.ritz.nMax, cfg.domain, cfg.ritz);
 dofs = dofMap(basis.count);
 ndof = numel(dofs.all);
 abd0 = makeABD(cfg.material);

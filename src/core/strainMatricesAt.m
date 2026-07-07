@@ -14,30 +14,31 @@ kin.dcuModes = zeros(3, 2, ndof);
 kin.muModes = zeros(3, ndof);
 
 for local = 1:nMode
-    modeData = modeDerivativeData(vals, local);
-
     col = dofs.u(local);
+    modeData = modeDerivativeData(vals.u, local);
     [Bm(:, col), Bk(:, col), kin.uModes(:, col), kin.dcuModes(:, :, col), kin.muModes(:, col)] = ...
         oneDofKinematics(modeData, 1, geom);
 
     col = dofs.v(local);
+    modeData = modeDerivativeData(vals.v, local);
     [Bm(:, col), Bk(:, col), kin.uModes(:, col), kin.dcuModes(:, :, col), kin.muModes(:, col)] = ...
         oneDofKinematics(modeData, 2, geom);
 
     col = dofs.w(local);
+    modeData = modeDerivativeData(vals.w, local);
     [Bm(:, col), Bk(:, col), kin.uModes(:, col), kin.dcuModes(:, :, col), kin.muModes(:, col)] = ...
         oneDofKinematics(modeData, 3, geom);
 end
 end
 
-function data = modeDerivativeData(vals, local)
+function data = modeDerivativeData(fieldVals, local)
 %MODEDERIVATIVEDATA 单个 Ritz 基函数及一、二阶导数。
-data.phi = vals.phi(local);
-data.d1 = vals.d1(local);
-data.d2 = vals.d2(local);
-data.d11 = vals.d11(local);
-data.d22 = vals.d22(local);
-data.d12 = vals.d12(local);
+data.phi = fieldVals.phi(local);
+data.d1 = fieldVals.d1(local);
+data.d2 = fieldVals.d2(local);
+data.d11 = fieldVals.d11(local);
+data.d22 = fieldVals.d22(local);
+data.d12 = fieldVals.d12(local);
 end
 
 function [eps0, rho, u, dcu, mu] = oneDofKinematics(data, component, geom)

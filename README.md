@@ -20,10 +20,11 @@ cd("D:\飞行器壁板可靠性\三维曲板\仿真代码")
 addpath(genpath("src"))
 ```
 
-运行平板退化测试：
+运行项目测试：
 
 ```matlab
-run("tests\test_flat_plate_limit.m")
+results = runtests("tests");
+assertSuccess(results)
 ```
 
 运行曲板非线性响应实时绘图示例：
@@ -195,6 +196,20 @@ cfg.ritz.mMax = 3;
 cfg.ritz.nMax = 2;
 ```
 
+Ritz 基函数和边界条件：
+
+```matlab
+cfg.ritz.basis = "enrichedCosine";
+cfg.ritz.boundary.u.xi1 = ["S", "S"];
+cfg.ritz.boundary.u.xi2 = ["S", "S"];
+cfg.ritz.boundary.v.xi1 = ["S", "S"];
+cfg.ritz.boundary.v.xi2 = ["S", "S"];
+cfg.ritz.boundary.w.xi1 = ["S", "S"];
+cfg.ritz.boundary.w.xi2 = ["S", "S"];
+```
+
+其中 `u/v` 对标 ShellPy 的 C0 enriched cosine 集，支持 `S/F`；`w` 对标 C1 enriched cosine 集，支持 `S/F/C/FC`。
+
 Gauss 积分点数：
 
 ```matlab
@@ -322,11 +337,13 @@ responseRHS
 运行：
 
 ```matlab
-run("tests\test_flat_plate_limit.m")
+results = runtests("tests");
+assertSuccess(results)
 ```
 
 该测试会检查：
 
+- enriched cosine 基的默认类型和 S/S 边界位移约束；
 - 平板曲率退化为零；
 - 面积因子为一；
 - 质量矩阵和刚度矩阵对称；
@@ -344,15 +361,15 @@ examples/scan_flutter_pressure.m 线性动压扫描
 examples/compare_dowell1970_fig2.m Dowell 1970 Fig. 2 对比
 src/config                      参数和 ABD
 src/geometry                    Pinho/ShellPy 中面几何
-src/ritz                        Ritz 正弦基
+src/ritz                        ShellPy enriched cosine Ritz 基
 src/core                        矩阵组装、内力、响应、动压扫描
 src/utils                       自由度映射和 Gauss 积分
-tests                           平板退化测试
+tests                           enriched cosine 基和平板退化测试
 ```
 
 ## 当前限制
 
 - 当前保留三参数 `u1,u2,w`，不是 ShellPy 的 FSDT7/EAS 六参数模型。
-- 默认 Ritz 基为正弦基，更适合简支/位移约束型验证。
+- 默认 Ritz 基为 ShellPy 风格 enriched cosine；u/v 使用 C0 集，w 使用 C1 集，边界条件在 `cfg.ritz.boundary` 中配置。
 - 自定义 ABD 被视为已经处于目标工程 Voigt 记号和目标壳坐标下，不再自动材料坐标转换。
 - 高阶模态下完整三参数非线性非常耗时，需要控制阶数或启用更强的加速策略。
