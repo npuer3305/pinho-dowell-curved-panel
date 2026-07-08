@@ -28,10 +28,10 @@ cfg.aero.dynamicPressure = 1.0;
 cfg.structural.zeta = 1.0e-3;
 % 非线性时域扫描计算量较大。这里先用 4 个流向模态做批量对比；
 % 若要做最终高精度复核，可把 mMax 改回 6 并增大积分点数。
-cfg.ritz.mMax = 4;
+cfg.ritz.mMax = 6;
 cfg.ritz.nMax = 1;
 cfg.quad.nx = 10;
-cfg.quad.ny = 4;
+cfg.quad.ny = 10;
 
 % 非线性时域 flutter 判据和搜索参数。
 opts.lambdaMax = 2500.0;
@@ -39,7 +39,7 @@ opts.bracketLowerFactor = 0.55;
 opts.bracketUpperFactor = 1.45;
 opts.maxBracketExpand = 5;
 opts.nBisection = 3;
-opts.tEnd = 0.012;
+opts.tEnd = 1.000;
 opts.maxSteps = 180;
 opts.initialW = 0.006 * cfg.material.h;
 opts.growthRatioThreshold = 1.25;

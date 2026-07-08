@@ -41,7 +41,7 @@ cfg.ritz.boundary.w.xi2 = ["S", "S"];
 
 % 气动参数：准定常超声速活塞气动力，P=0、无外加热/膜力。
 cfg.aero.enabled = true;
-cfg.aero.Mach = 2.0;
+cfg.aero.Mach = 5.0;
 cfg.aero.includeDamping = true;
 cfg.aero.pressureSign = -1.0;
 cfg.structural.zeta = 0.0;
