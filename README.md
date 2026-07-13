@@ -128,7 +128,7 @@ run("examples\compare_dowell1970_fig2.m")
 
 7. **非线性时域响应**
 
-   使用 `ode45` 对非线性降阶方程进行时域积分。`demo_curved_panel.m` 会实时绘制参数点 `(0.75a, 0.5b)` 的横向位移 `w(t)`。
+   使用固定步长经典四阶 Runge-Kutta（RK4）对非线性降阶方程进行时域积分，默认步长为 `1e-3 s`。`demo_curved_panel.m` 会实时绘制参数点 `(0.75a, 0.5b)` 的横向位移 `w(t)`。
 
 8. **非线性张量预计算**
 
@@ -239,10 +239,13 @@ cfg.aero.pressureSign = -1.0;
 
 ```matlab
 cfg.time.tspan = [0.0, 0.015];
+cfg.time.dt = 1.0e-3; % 固定 RK4 时间步长，单位 s
 cfg.time.initialW = 0.10 * cfg.material.h;
-cfg.time.relTol = 1.0e-6;
-cfg.time.absTol = 1.0e-8;
 ```
+
+`tspan(2)-tspan(1)` 必须是 `cfg.time.dt` 的整数倍。RK4 是固定步长算法，因此不再使用 `RelTol`、`AbsTol` 或 `MaxStep`。
+
+注意：经典 RK4 是显式算法，稳定性不仅由输出曲线的时间分辨率决定，还受模型最高固有频率限制。当前六个流向模态的完整三参数 demo 中，线性化谱半径约为 `2.06e5 1/s`，`dt=1e-3 s` 会引起数值发散；这时应将 `cfg.time.dt` 减小到约 `1e-5 s` 后再做物理响应或颤振判定。代码仍按指定值默认设置为 `1e-3 s`，并在状态出现非有限值时立即报错，防止把数值不稳定误判为物理颤振。
 
 非线性张量预计算：
 
@@ -259,7 +262,7 @@ cfg.nonlinear.maxTensorDofs = 45;
 
 - 组装 Pinho-Dowell 曲板模型；
 - 对第一个 `w` 模态施加初始扰动；
-- 用 `ode45` 积分；
+- 用固定步长经典 RK4 积分；
 - 实时绘制 `(0.75a, 0.5b)` 处的 `w(t)`；
 - 打印该点和中心点的最终位移、最大位移。
 
@@ -269,6 +272,7 @@ cfg.nonlinear.maxTensorDofs = 45;
 cfg.ritz.mMax = 3;
 cfg.ritz.nMax = 2;
 cfg.time.tspan = [0.0, 0.012];
+cfg.time.dt = 1.0e-3;
 ```
 
 ### `examples/scan_flutter_pressure.m`
@@ -300,10 +304,10 @@ responseRHS(t, y, model)
 返回一阶状态方程右端 `[qd; qdd]`。
 
 ```text
-simulateResponse(model, tspan, y0)
+simulateResponse(model, tspan, y0, forceFun, stepFun)
 ```
 
-一次性时域积分，并返回 `out.t, out.q, out.qd, out.center`。
+用固定步长经典 RK4 进行时域积分，并返回 `out.t, out.q, out.qd, out.center, out.timeStep`。`forceFun` 为可选时变外力，`stepFun` 为可选逐步回调，可用于实时绘图。
 
 ```text
 sweepDynamicPressure(cfg, qGrid)
@@ -319,7 +323,7 @@ evaluateDisplacementAt(model, xi1, xi2, q)
 
 ## 计算为什么会慢
 
-当前模型对标 ShellPy 后，非线性项从旧版 `w`-only von Karman 扩展为完整三参数 Green-Lagrange 项。若 `ndof` 较大且张量预计算关闭，则每一次 `ode45` 右端函数都会遍历所有 Gauss 点重新计算非线性内力。
+当前模型对标 ShellPy 后，非线性项从旧版 `w`-only von Karman 扩展为完整三参数 Green-Lagrange 项。若 `ndof` 较大且张量预计算关闭，则每一个 RK4 时间步需要调用四次右端函数，每次都会遍历所有 Gauss 点重新计算非线性内力。
 
 典型耗时来源：
 

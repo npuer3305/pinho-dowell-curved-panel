@@ -40,7 +40,8 @@ opts.bracketUpperFactor = 1.45;
 opts.maxBracketExpand = 5;
 opts.nBisection = 3;
 opts.tEnd = 1.000;
-opts.maxSteps = 180;
+% 按对比要求采用 1e-3 s；若高频面内模态导致数值发散，应减小到约 1e-5 s。
+opts.timeStep = 1.0e-3; % 四阶 Runge-Kutta 固定时间步长，单位 s
 opts.initialW = 0.006 * cfg.material.h;
 opts.growthRatioThreshold = 1.25;
 opts.growthRateThreshold = 2.0;
@@ -57,6 +58,7 @@ fprintf("Dowell 1970 Fig. 2 nonlinear time-domain comparison\n");
 fprintf("Ritz modes: mMax=%d, nMax=%d, quadrature=%dx%d\n", ...
     cfg.ritz.mMax, cfg.ritz.nMax, cfg.quad.nx, cfg.quad.ny);
 fprintf("Time-domain criterion: envelope growth rate above baseline >= %.3f 1/s\n", opts.growthRateThreshold);
+fprintf("Time integrator: classical RK4, fixed dt=%.6e s\n", opts.timeStep);
 
 for k = 1:numel(wpd)
     curveName = wpd(k).name;
@@ -277,10 +279,8 @@ function base = buildUnitAeroBase(cfg, opts)
 %BUILDUNITAEROBASE 组装单位动压模型，后续按 q_inf 线性缩放气动项。
 cfg.aero.dynamicPressure = 1.0;
 cfg.time.tspan = [0.0, opts.tEnd];
+cfg.time.dt = opts.timeStep;
 cfg.time.initialW = opts.initialW;
-cfg.time.relTol = 1.0e-5;
-cfg.time.absTol = 1.0e-8;
-cfg.time.maxSteps = opts.maxSteps;
 
 model = buildCurvedPanelModel(cfg);
 base.model = model;

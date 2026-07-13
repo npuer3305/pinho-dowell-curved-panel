@@ -64,6 +64,8 @@ cfg.ritz.nMax = 1;
 cfg.quad.nx = 10;
 cfg.quad.ny = 10;
 cfg.time.tspan = [0.0, 1.0];
+% 按算例要求采用 1e-3 s；若高频面内模态导致数值发散，应减小到约 1e-5 s。
+cfg.time.dt = 1.0e-3;             % 四阶 Runge-Kutta 固定时间步长，单位 s
 cfg.time.initialW = 0.006 * cfg.material.h;
 
 model = buildCurvedPanelModel(cfg);
@@ -86,18 +88,8 @@ xlabel(ax, "t (s)");
 ylabel(ax, "w at (0.75a, 0.5b) (mm)");
 title(ax, "Realtime Pinho-Dowell displacement history");
 
-opts = odeset( ...
-    "RelTol", model.cfg.time.relTol, ...
-    "AbsTol", model.cfg.time.absTol, ...
-    "MaxStep", diff(model.cfg.time.tspan) / localMaxSteps(model), ...
-    "OutputFcn", @(t, y, flag) realtimeProbeOutput(t, y, flag, model, probeXi1, probeXi2, lineW));
-
-[t, y] = ode45(@(tt, yy) responseRHS(tt, yy, model), model.cfg.time.tspan, y0, opts);
-
-out.t = t;
-out.y = y;
-out.q = y(:, 1:model.ndof);
-out.qd = y(:, model.ndof+1:2*model.ndof);
+stepFun = @(t, y) realtimeProbeStep(t, y, model, probeXi1, probeXi2, lineW);
+out = simulateResponse(model, model.cfg.time.tspan, y0, [], stepFun);
 out.probe = evaluateDisplacementAt(model, probeXi1, probeXi2, out.q.');
 out.center = evaluateDisplacementAt(model, 0.5 * model.cfg.domain.a, 0.5 * model.cfg.domain.b, out.q.');
 
@@ -107,6 +99,8 @@ addpoints(lineW, out.t, 1.0e3 * out.probe(3, :));
 drawnow;
 
 fprintf("Modes: %d, dofs: %d\n", model.nMode, model.ndof);
+fprintf("Time integrator: classical RK4, fixed dt = %.6e s, steps = %d\n", ...
+    out.timeStep, numel(out.t) - 1);
 fprintf("Dowell case: lambda = %.6g, q_inf = %.6e Pa, H/h = %.6g\n", ...
     lambdaDowell, cfg.aero.dynamicPressure, riseToThickness);
 fprintf("Aero closure: Mach = %.6g, a_sound = %.6e m/s, U_inf = %.6e m/s, rho_inf = %.6e kg/m^3\n", ...
@@ -117,29 +111,10 @@ fprintf("Max probe |w| = %.6e m\n", max(abs(out.probe(3, :))));
 fprintf("Final center w = %.6e m\n", out.center(3, end));
 fprintf("Max center |w| = %.6e m\n", max(abs(out.center(3, :))));
 
-function maxSteps = localMaxSteps(model)
-%LOCALMAXSTEPS 读取时间积分最大步数设置。
-maxSteps = 400.0;
-if isfield(model.cfg.time, "maxSteps") && ~isempty(model.cfg.time.maxSteps)
-    maxSteps = model.cfg.time.maxSteps;
-end
-end
-
-function status = realtimeProbeOutput(t, y, flag, model, xi1, xi2, lineW)
-%REALTIMEPROBEOUTPUT ode45 输出函数：实时追加指定点横向位移。
-status = 0;
-if strcmp(flag, "init") || strcmp(flag, "done")
-    drawnow;
-    return;
-end
-if ~isempty(flag)
-    return;
-end
-
-for k = 1:numel(t)
-    q = y(1:model.ndof, k);
-    dispProbe = evaluateDisplacementAt(model, xi1, xi2, q);
-    addpoints(lineW, t(k), 1.0e3 * dispProbe(3));
-end
+function realtimeProbeStep(t, y, model, xi1, xi2, lineW)
+%REALTIMEPROBESTEP 每完成一个 RK4 固定步，实时追加指定点横向位移。
+q = y(1:model.ndof);
+dispProbe = evaluateDisplacementAt(model, xi1, xi2, q);
+addpoints(lineW, t, 1.0e3 * dispProbe(3));
 drawnow limitrate;
 end

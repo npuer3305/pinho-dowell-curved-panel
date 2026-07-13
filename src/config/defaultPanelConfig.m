@@ -65,9 +65,8 @@ cfg.aero.includeDamping = true;
 cfg.loads.pressure = 0.0;
 cfg.loads.thermalResultants = [0.0; 0.0; 0.0];
 
-% 时域积分参数和初始扰动幅值。
+% 时域积分参数和初始扰动幅值；dt 为经典四阶 Runge-Kutta 固定步长（秒）。
 cfg.time.tspan = [0.0, 0.015];
+cfg.time.dt = 1.0e-3;
 cfg.time.initialW = 0.10 * cfg.material.h;
-cfg.time.relTol = 1.0e-6;
-cfg.time.absTol = 1.0e-8;
 end
