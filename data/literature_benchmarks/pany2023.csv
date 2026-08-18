@@ -1,0 +1,11 @@
+case_id,boundary_paper,boundary_model,a_over_b,a_over_h,H_over_h,mach,damping_parameter,dowell_inplane,lambda_ref,omega_ref,omega_definition,data_quality,lambda_uncertainty
+pany23_flat_square_ssss,S-S-S-S,SSSS,1,1000,0,5,0,restrained,512.651,42.346,plate,table,0
+pany23_flat_square_scsc,S-C-S-C,CCSS,1,1000,0,5,0,restrained,812.52,60.045,plate,table,0
+pany23_flat_square_cscs,C-S-C-S,SSCC,1,1000,0,5,0,restrained,544.16,49.128,plate,table,0
+pany23_flat_square_cccc,C-C-C-C,CCCC,1,1000,0,5,0,restrained,853.80,65.504,plate,table,0
+pany23_flat_rect_ssss,S-S-S-S,SSSS,0.5,1000,0,5,0,restrained,391.66,34.571,plate,table,0
+pany23_flat_rect_scsc,S-C-S-C,CCSS,0.5,1000,0,5,0,restrained,679.16,54.587,plate,table,0
+pany23_flat_rect_cscs,C-S-C-S,SSCC,0.5,1000,0,5,0,restrained,400.98,36.391,plate,table,0
+pany23_flat_rect_cccc,C-C-C-C,CCCC,0.5,1000,0,5,0,restrained,683.33,55.497,plate,table,0
+pany23_curved_ssss,S-S-S-S,SSSS,11.473713246,1000,1.902650954,5,0,restrained,23600,0.1923,shell,figure_annotation,0
+pany23_curved_scsc,S-C-S-C,CCSS,11.473713246,1000,1.902650954,5,0,restrained,60000,0.203,shell,figure_annotation,0

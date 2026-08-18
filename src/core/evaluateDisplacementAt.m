@@ -1,5 +1,5 @@
 function dispOut = evaluateDisplacementAt(model, xi1, xi2, q)
-%EVALUATEDISPLACEMENTAT Reconstruct [u1; u2; w] at one point.
+%EVALUATEDISPLACEMENTAT 重建[u1; u2; w] 在某一点上。
 % 将 Ritz 广义坐标恢复为指定参数点的物理位移。
 
 vals = evalSineBasis(model.basis, xi1, xi2);

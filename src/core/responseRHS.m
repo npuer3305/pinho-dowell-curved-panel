@@ -1,5 +1,5 @@
 function dydt = responseRHS(t, y, model, forceFun)
-%RESPONSERHS First-order state-space form for time integration.
+%RESPONSERHS 时间积分的一阶状态空间形式。
 % ODE 右端：y=[q; qd]，返回 [qd; qdd]。
 
 if nargin < 4

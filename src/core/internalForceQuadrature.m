@@ -1,16 +1,26 @@
 function fint = internalForceQuadrature(model, q)
 %INTERNALFORCEQUADRATURE ShellPy 对标的逐积分点非线性内力。
-% 非线性膜应变采用完整三参数 Green-Lagrange 二次项：
-% gamma_nl_ab = 1/2 g^{pi} u_{i|a} u_{p|b}。
+% 膜运动学通过以下方式选择
+% cfg.非线性.运动学：
+% fullGreenLagrange - 所有三个位移梯度分量；
+% marguerreVonKarman - 横向坡度产品only (Azzouz)。
 q = q(:);
 fint = zeros(model.ndof, 1);
+kinematics = nonlinearKinematics(model);
 
 for iq = 1:numel(model.qp)
     qp = model.qp(iq);
     abd = qp.abd;
 
-    dcu = totalCovariantGradient(qp.kin.dcuModes, q);
-    [enl, Gnl] = nonlinearMembraneStrainAndGradient(qp.kin.dcuModes, dcu, qp.geom.gConExt);
+    if kinematics == "marguerrevonkarman"
+        slope = qp.vkSlopeModes * q;
+        [enl, Gnl] = vonKarmanStrainAndGradient( ...
+            qp.vkSlopeModes, slope, model.ndof);
+    else
+        dcu = totalCovariantGradient(qp.kin.dcuModes, q);
+        [enl, Gnl] = nonlinearMembraneStrainAndGradient( ...
+            qp.kin.dcuModes, dcu, qp.geom.gConExt);
+    end
 
     eps0 = qp.Bm * q + enl;
     rho = qp.Bk * q;
@@ -21,6 +31,30 @@ for iq = 1:numel(model.qp)
 
     fint = fint + qp.weight * (Bt.' * N + qp.Bk.' * Mb);
 end
+end
+
+function kinematics = nonlinearKinematics(model)
+kinematics = "fullgreenlagrange";
+if isfield(model.cfg, "nonlinear") ...
+        && isfield(model.cfg.nonlinear, "kinematics") ...
+        && ~isempty(model.cfg.nonlinear.kinematics)
+    kinematics = lower(string(model.cfg.nonlinear.kinematics));
+end
+if ~ismember(kinematics, ["fullgreenlagrange", "marguerrevonkarman"])
+    error("internalForceQuadrature:kinematics", ...
+        "未知的非线性运动学“%s”。", kinematics);
+end
+end
+
+function [enl, Gnl] = vonKarmanStrainAndGradient(slopeModes, slope, ndof)
+%VONKARMANSTRAINANDGRADIENT 1/2 grad(w) 张量grad(w)。
+wx = slope(1);
+wy = slope(2);
+enl = [0.5*wx^2; 0.5*wy^2; wx*wy];
+Gnl = zeros(3, ndof);
+Gnl(1, :) = wx * slopeModes(1, :);
+Gnl(2, :) = wy * slopeModes(2, :);
+Gnl(3, :) = wy * slopeModes(1, :) + wx * slopeModes(2, :);
 end
 
 function dcu = totalCovariantGradient(dcuModes, q)

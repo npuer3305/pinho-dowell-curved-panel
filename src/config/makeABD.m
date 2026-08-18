@@ -1,11 +1,11 @@
 function abd = makeABD(material)
-%MAKEABD Build membrane-bending constitutive blocks in engineering Voigt form.
+%MAKEABD 以工程 Voigt 形式构建膜弯曲本构块。
 % 根据材料输入生成 ABD 矩阵。第一版默认各向同性单层板，
 % 也允许直接传入层合板/复合材料的 6x6 ABD 矩阵。
 %
-% Strain vector convention:
-%   eps = [eps11; eps22; gamma12]
-%   kap = [kap11; kap22; 2*kap12]
+% 应变矢量约定：
+% 每股收益 = [eps11; eps22；伽玛12]
+% 卡普 = [卡普11;卡普22； 2*kap12]
 
 % 若用户已经提供 ABD，则直接拆分为 A、B、D 三个子块。
 if isfield(material, "ABD") && ~isempty(material.ABD)

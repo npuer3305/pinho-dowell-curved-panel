@@ -1,381 +1,280 @@
-# Pinho-Dowell 三维曲板颤振仿真代码
+# 三维薄曲板 Pinho–Ritz 建模与颤振求解
 
-本项目用于建立和求解三参数三维曲板/壁板的非线性气动弹性响应模型。代码保留 MATLAB 三参数位移场 `u1, u2, w`，其余建模环节尽量对标 ShellPy 的三参数 Sanders-Koiter 分支，并耦合 Dowell 一阶活塞/准定常气动力。
+本项目用 Pinho 等（2026）的统一 Ritz 框架独立建立三维薄曲板模型，并加入曲板颤振所需的 Green–Lagrange 几何非线性和一阶活塞气动力扩展。通用分支显式保留 `u,v,w`，因此可以通过富集余弦基切换边界；Airy 应力函数及 `X/Z` 仅用于四边简支 Dowell 验收特化。
 
-最终降阶方程为：
+两份根目录脚本只作为验收基准：
 
-```text
-M qdd + (Cs + Ca) qd + (Ks + Ka) q + fnl(q)
-  = Fcurv + Qp + QT
-```
+- `dowell_3d_curved_plate_response.m`：非线性时域响应基准；
+- `calculate_dowell1970_fig2_critical_flutter_lambda.m`：临界无量纲动压基准。
 
-其中 `q=[u1 模态; u2 模态; w 模态]`。
+`shell-mat` 的示例和核心函数均不调用这两个脚本。
 
-## 快速开始
+## 理论范围
 
-在 MATLAB 中运行：
+论文中实际给出的是线性自由振动框架：
+
+- 由中面位置向量自动计算度量、曲率和 Christoffel 符号；
+- 薄壳采用论文式 (9)–(11) 的三参数 Sanders–Koiter 运动学；
+- 按式 (15)–(25) 用可分离的分层三角基展开；
+- 由式 (47)–(55) 的能量驻值条件得到离散质量、刚度和特征方程。
+
+论文没有给出非线性颤振方程。本项目的通用分支显式加入：
+
+- 三参数 `u,v,w` 的完整 Green–Lagrange 二次膜应变；
+- 任意中面位置向量下的数值积分内力及一致切线；
+- 在所选富集边界下重新装配质量、刚度、非线性和气动力；
+- 一阶准定常活塞气动力及气动阻尼；
+- 动压续接静平衡、平衡点切线特征值和降阶非线性 RK4。
+
+四边简支验收分支才使用 Airy 曲率特解、`X/Z` 张量和平均膜力。在四边简支正弦基、浅壳和 Dowell 无量纲参数下，它严格退化为两份验收脚本的模态方程；通用富集基按阶次收敛到同一结果。
+
+## 快速运行
 
 ```matlab
-cd("D:\飞行器壁板可靠性\三维曲板\仿真代码")
+cd("D:\飞行器壁板可靠性\三维曲板\shell-mat")
 addpath(genpath("src"))
 ```
 
-运行项目测试：
+运行全部测试：
 
 ```matlab
 results = runtests("tests");
 assertSuccess(results)
 ```
 
-运行曲板非线性响应实时绘图示例：
+运行独立时域响应：
 
 ```matlab
 run("examples\demo_curved_panel.m")
 ```
 
-运行线性化动压扫描：
-
-```matlab
-run("examples\scan_flutter_pressure.m")
-```
-
-运行 Dowell 1970 Fig. 2 非线性时域对比：
+运行临界动压曲线并与已有基准 CSV 对照：
 
 ```matlab
 run("examples\compare_dowell1970_fig2.m")
 ```
 
-## 主要功能
+比较不同边界条件：
 
-1. **Pinho 中面几何计算**
+```matlab
+run("examples\compare_pinho_boundary_conditions.m")
+```
 
-   给定中面 `R(xi1, xi2)`，自动计算：
+从 `lambda=0` 到 `2000` 搜索全部已采样颤振窗口：
 
-   ```text
-   a_{alpha beta}, a^{alpha beta}, b_{alpha beta},
-   sqrt(a), C^i_{j alpha}, curvature_mixed
-   ```
+```matlab
+run("examples\scan_ssss_flutter_windows.m")
+```
 
-   对应文件：
+窗口搜索使用 `scanStep=10`，对每次稳定性状态切换二分到
+`boundaryTolerance=0.5`。窄于扫描步长且两个采样端点都稳定的窗口仍可能漏检；
+需要排查更窄的失稳岛时应继续减小 `scanStep`。
 
-   ```text
-   src/geometry/pinhoGeometryAt.m
-   src/geometry/surfacePoint.m
-   ```
+## 两条求解链
 
-2. **ShellPy 对标三参数 Sanders-Koiter 结构模型**
+### 通用 Pinho 三参数壳模型
 
-   线性应变采用 Sanders-Koiter 膜应变和曲率变化，非线性项采用完整三参数 Green-Lagrange 二次膜应变：
+推荐入口：
 
-   ```text
-   gamma_nl_{alpha beta}
-     = 1/2 g^{pi} u_{i|alpha} u_{p|beta}
-   ```
+```matlab
+cfg = pinhoFlutterPanelConfig("SSSS", 3.0, 800.0, 6, 4);
+model = buildCurvedPanelModel(cfg);
+```
 
-   对应文件：
+将 `"SSSS"` 改为 `"CCCC"`、`"CFFF"` 或任意四字符组合即可切换边界。字符顺序为 `[xi1=0, xi1=a, xi2=0, xi2=b]`，支持：
 
-   ```text
-   src/core/strainMatricesAt.m
-   src/core/internalForceQuadrature.m
-   ```
+- `C`：固支；
+- `S`：简支；
+- `F`：自由；
+- `R`：横向位移自由、转角约束。
 
-3. **曲坐标质量矩阵**
+若需要分别指定 `u/v/w` 约束，可把完整的 `cfg.ritz.boundary` 结构直接传给 `pinhoFlutterPanelConfig`。通用链保留 `u1,u2,w` 三个位移场，边界条件会实际改变基函数及所有离散矩阵。
 
-   质量矩阵包含曲面逆度量、厚度方向惯性矩和 shifter determinant 修正，比简单 `rho*h*S'*S` 更接近 ShellPy 的曲壳动能形式。
+静平衡、临界动压和非线性时域的推荐调用为：
 
-   对应文件：
+```matlab
+continuation = solvePinhoStaticAtLambda(model, 800.0);
+stability = pinhoFlutterLinearStability( ...
+    continuation.model, continuation.q);
+critical = findPinhoFlutterCriticalLambda(model);
+reduced = buildModalReducedModel( ...
+    continuation.model, continuation.q, 8);
+response = simulateModalResponse(reduced, [0, 0.1], zeros(8,1), 1e-5);
+```
 
-   ```text
-   src/core/buildCurvedPanelModel.m
-   ```
+`buildModalReducedModel` 在投影后直接积分三次非线性系数，不再要求保存随全阶自由度四次增长的 `T3` 张量。
 
-4. **ABD 本构**
+### 富集基质量矩阵调理
 
-   默认使用各向同性平面应力材料生成 ABD；也可以直接传入自定义 `6 x 6` ABD 矩阵。
+C1 富集集同时含位移型和边界斜率型函数，原始广义坐标尺度不同。因此程序
+不再直接用 dimensional `M` 构造 `M\K`，而是在每次动态线性化后执行：
 
-   对应文件：
+1. 用 `diag(M).^(-1/2)` 构造无量纲质量相关矩阵；
+2. 按相对质量谱识别近相关组合；
+3. 在保留空间中构造 `T`，使 `T'*M*T=I`；
+4. 一致变换结构切线、气动刚度、阻尼和特征向量；
+5. 时域积分在白化坐标中进行，但非线性内力在恢复后的物理 Ritz 坐标中计算。
 
-   ```text
-   src/config/makeABD.m
-   ```
+默认设置位于 `defaultPanelConfig`：
 
-5. **Dowell 气动力**
+```matlab
+cfg.numerics.massConditioning.enabled = true;
+cfg.numerics.massConditioning.relativeRankTolerance = 1e-10;
+cfg.numerics.massConditioning.rankPolicy = "truncate";
+```
 
-   包含一阶活塞/准定常气动力：
+诊断结果由 `stability.massConditioning`、`critical.massConditioning` 和
+`response.massConditioning` 返回。SSSS、`H/h=5`、`6x4` 富集算例中，
+原始 `rcond(M)=8.306e-13`，对角尺度化后
+`rcond(D*M*D)=3.741e-6`；默认阈值保留全部 `72/72` 个方向，白化误差小于
+`4e-12`。这说明原始条件数的大部分来自坐标单位/尺度，而不是真正的秩亏。
 
-   ```text
-   p_a = sigma 2 q_inf/sqrt(M_inf^2-1)
-         [d(w+z0)/ds + piston damping term]
-   ```
+质量调理消除了直接求 `M\K` 的数值放大，但不会自动修正壳理论、边界语义
+或未收敛截断阶次中的模态分支变化。矩阵级审计已经证明当前富集集合严格
+嵌套：使用相同积分规则时，高阶 `M`、`Ks`、`Ka`、`Ca` 的对应主子块与
+低阶矩阵相对误差为 `0` 到 `5e-33`。Ganapathi 长矩形深曲率算例在白化后
+仍随阶次出现不同首失稳分支；其二次特征残差约为 `1e-17`，因此不能再把
+该差异归因于质量矩阵求逆误差或“非嵌套基”。
 
-   气动力生成 `Ka, Ca, Fcurv`，并耦合到最终动力学方程。
+### Ritz 阶次收敛与全局支路跟踪
 
-6. **线性颤振动压扫描**
+`scanPinhoFlutterWindows` 的可选支路跟踪不再逐对贪心匹配，而是联合使用
+质量内积 MAC 和两点复特征值预测，随后用全局最小代价分配保证每个候选根
+只分配给一条支路。`branchScan` 同时返回 `MAC` 与 `assignmentCost`。
 
-   通过线性化状态矩阵最大实部判断颤振：
+对最终临界值应使用：
 
-   ```text
-   d/dt [q; qd] = A [q; qd]
-   ```
+```matlab
+audit = assessPinhoFlutterOrderConvergence(cfg, ...
+    [4,3; 6,4; 8,6; 10,8], options);
+```
 
-   扫描脚本会打印：
+该函数会统一所有阶次的积分规则，验证装配矩阵嵌套，并要求临界动压和颤振
+频率在连续多个阶次增量上同时收敛。若未满足，返回
+`status="not_converged"`、`trustedLambda=NaN`，而不会把某个孤立早期窗口
+误报为可信临界值。
 
-   ```text
-   临界颤振动压 q_f
-   临界颤振马赫数 M_f
-   Dowell 无量纲动压 lambda_f
-   ```
+Ganapathi `a/b=2,R/b=2` 的审计结果为：
 
-7. **非线性时域响应**
+| Ritz 阶次 | 首失稳 `lambda` | 颤振圆频率 | 临界频率附近干模态相对间隙 | 结论 |
+|---:|---:|---:|---:|---|
+| `4x3` | 805.47 | 3732.3 | `4.33e-3` | 未收敛 |
+| `6x4` | 17.969 | 3456.8 | `1.38e-4` | 孤立、截断敏感 |
+| `8x6` | 200.00 | 3212.2 | `2.43e-3` | 未收敛 |
+| `10x8` | 125.00 | 3179.2 | `1.41e-3` | 仅保留 239/240 质量方向，未收敛 |
 
-   使用 `ode45` 对非线性降阶方程进行时域积分。`demo_curved_panel.m` 会实时绘制参数点 `(0.75a, 0.5b)` 的横向位移 `w(t)`。
+因此 `17.969` 是由 6x4 截断中 `3456.608/3457.085 rad/s` 的偶然近简并
+触发的真实离散复根，但不是已收敛的连续体临界值。
 
-8. **非线性张量预计算**
+### Dowell 浅壳验收特化
 
-   完整三参数非线性内力可写为：
+入口：
 
-   ```text
-   f_int(q) = Ks*q + T2(q,q) + T3(q,q,q)
-   ```
+```matlab
+cfg = defaultPinhoDowellConfig();
+model = buildPinhoDowellRitzModel(cfg);
+```
 
-   当自由度数不大时，代码会预积分 `T2/T3` 加速时域响应；自由度过大时自动回退到逐 Gauss 点积分，以避免内存爆炸。
+主要函数：
 
-## 参数在哪里改
+```matlab
+staticResult = solvePinhoDowellStatic(model, cfg.lambda);
+stability = pinhoDowellLinearStability( ...
+    model, staticResult.A, cfg.lambda);
+response = simulatePinhoDowellResponse( ...
+    model, cfg.lambda, staticResult);
+critical = findPinhoDowellCriticalLambda(model, options);
+```
 
-主要参数都在：
+默认 `acceptanceArithmetic="response"` 保持单一展向模态响应脚本的标量张量收缩顺序，可用于逐点时域验收。临界曲线示例使用 `"critical"`，与多展向模态临界脚本的张量装配顺序一致。
+
+## 已验证结果
+
+- 通用富集模型，平板 SSSS `6x4`：
+  `lambda_cr=515.000`，与 Dowell/Navier 验收值一致；
+- 同一通用模型切换边界后的平板结果：
+  SSSS `514.84`、CCCC `855.47`、CFFF `128.91`；
+- 通用降阶三次力与全阶 Green–Lagrange 数值积分的相对误差：
+  `1.6e-17`；
+- 非零曲率 `H/h=1` 时，通用 Pinho 模型 `8x4` 得到
+  `lambda_cr=497.66`，Dowell 浅壳特化为 `486.88`。二者不是同一有限阶理论：
+  前者保留三个位移场、完整曲面度量和 Green–Lagrange 项，后者消去面内场并使用浅壳 Airy 特解，因此不应强制逐点相等；
+- 单模态方板：
+  `X111 = 40(1-nu^2)(Gamma_x+Gamma_y)`；
+- 单模态方板：
+  `Z1111 = 3/2(1-nu^2)pi^4`；
+- 平板 `N_m=8,q=1,Ca=0.01`：
+  `lambda_cr=515`；
+- 六个代表性曲率/展向截断点的临界动压与基准 CSV 零差；
+- 默认 `N_m=6,q=1,H/h=3,lambda=800` 的 4001 个时域记录点中，
+  `A(tau)`、`B(tau)`、`W_probe(tau)` 和时间数组与响应脚本逐元素零差。
+
+## Azzouz 高曲率核验
+
+针对 Azzouz (2005) 图 4.33 的 `H/h=4,4.5,5`，新增了：
+
+- `inplaneInertia="neglect"`：静态问题保留 `u/v`，颤振切线按 Azzouz
+  的假设用 Schur 补消去面内增量；
+- `cfg.nonlinear.kinematics="marguerreVonKarman"`：只保留横向斜率的
+  von Kármán 二次膜应变；
+- 内置平面、抛物柱面和圆柱面的解析一、二阶几何导数；
+- MAC 气动静态模态分支跟踪及 `lambda=0:2000` 全窗口扫描；
+- `buildAzzouzFSDTRitzModel`：可选的五参数
+  `u,v,w,thetaX,thetaY` Marguerre–FSDT Ritz 分支；
+- SSSS 专用、与 `w_,x/w_,y` 严格配对的 Navier 转角空间，避免最高
+  截断波数产生人为横向剪切模态。
+
+运行完整高曲率比较：
+
+```matlab
+run("examples\compare_azzouz2005_high_curvature.m")
+```
+
+当前无拟合参数的 Navier–FSDT `8x5` 首次失稳结果为：
+
+| H/h | 本模型 | Azzouz 模态 6/7 | Azzouz 模态 1/2 |
+|---:|---:|---:|---:|
+| 4.0 | 699.063 | 552.404 | 611.538 |
+| 4.5 | 683.750 | 489.663 | 602.885 |
+| 5.0 | 658.750 | 486.538 | 602.885 |
+
+`H/h=5` 的 Navier–FSDT 阶次结果为 `4x3: 813.438`、
+`6x4: 641.875`、`8x5: 658.750`、`10x6: 673.438`。因此不能把
+`8x5` 与 Azzouz 弱分支的差值解释成“尚未提高阶次”；提高到 `10x6`
+反而使首次失稳略微升高。比较程序同时保存所有窗口和跟踪分支，不能
+仅凭某一个远端动压下的时域增长来倒推临界点。
+
+## 关键目录
 
 ```text
-src/config/defaultPanelConfig.m
+src/config/defaultPanelConfig.m          通用有量纲壳模型配置
+src/config/pinhoFlutterPanelConfig.m     可切换边界的颤振配置
+src/config/defaultPinhoDowellConfig.m    无量纲浅壳验收配置
+src/geometry/                            位置向量微分几何
+src/ritz/                                富集余弦、Navier 与正弦基
+src/core/buildCurvedPanelModel.m         通用三参数壳装配
+src/core/buildAzzouzFSDTRitzModel.m      五参数 Marguerre–FSDT 装配
+src/core/condensePinhoInplaneDynamics.m  忽略面内惯性的 Schur 凝聚
+src/core/conditionDynamicSystem.m        质量尺度化、秩筛选与白化
+src/core/massConditioningSettings.m      质量调理配置合并
+src/core/assessPinhoFlutterOrderConvergence.m
+src/core/auditNestedRitzModels.m
+src/core/minimumCostModeAssignment.m
+src/core/buildPinhoDowellRitzModel.m     独立浅壳 Ritz 装配
+src/core/assemblePinhoDowellRitzCoefficients.m
+src/core/findPinhoDowellCriticalLambda.m
+src/core/findPinhoFlutterCriticalLambda.m
+src/core/scanPinhoDowellFlutterWindows.m
+src/core/scanPinhoFlutterWindows.m
+src/core/solvePinhoStaticAtLambda.m
+src/core/simulatePinhoDowellResponse.m
+examples/demo_curved_panel.m
+examples/compare_pinho_boundary_conditions.m
+examples/compare_dowell1970_fig2.m
+examples/compare_azzouz2005_high_curvature.m
+examples/audit_ganapathi_flutter_convergence.m
+examples/scan_ssss_flutter_windows.m
+tests/
 ```
 
-常用配置如下。
-
-板尺寸：
-
-```matlab
-cfg.domain.a = 0.50;
-cfg.domain.b = 0.35;
-```
-
-曲面类型：
-
-```matlab
-cfg.surface.kind = "flat";        % 平板
-cfg.surface.kind = "parabolic";   % 抛物曲面
-cfg.surface.kind = "cylindrical"; % 圆柱曲面
-cfg.surface.kind = "custom";      % 用户自定义 R(xi1,xi2)
-```
-
-抛物曲面矢高：
-
-```matlab
-cfg.surface.Hx = 0.004;
-cfg.surface.Hy = -0.002;
-cfg.surface.Hxy = 0.000;
-```
-
-材料和厚度：
-
-```matlab
-cfg.material.E = 70.0e9;
-cfg.material.nu = 0.33;
-cfg.material.rho = 2700.0;
-cfg.material.h = 1.0e-3;
-```
-
-自定义 ABD：
-
-```matlab
-cfg.material.ABD = ABD6x6;
-```
-
-Ritz 模态阶数：
-
-```matlab
-cfg.ritz.mMax = 3;
-cfg.ritz.nMax = 2;
-```
-
-Ritz 基函数和边界条件：
-
-```matlab
-cfg.ritz.basis = "enrichedCosine";
-cfg.ritz.boundary.u.xi1 = ["S", "S"];
-cfg.ritz.boundary.u.xi2 = ["S", "S"];
-cfg.ritz.boundary.v.xi1 = ["S", "S"];
-cfg.ritz.boundary.v.xi2 = ["S", "S"];
-cfg.ritz.boundary.w.xi1 = ["S", "S"];
-cfg.ritz.boundary.w.xi2 = ["S", "S"];
-```
-
-其中 `u/v` 对标 ShellPy 的 C0 enriched cosine 集，支持 `S/F`；`w` 对标 C1 enriched cosine 集，支持 `S/F/C/FC`。
-
-Gauss 积分点数：
-
-```matlab
-cfg.quad.nx = 10;
-cfg.quad.ny = 10;
-```
-
-气动力参数：
-
-```matlab
-cfg.aero.enabled = true;
-cfg.aero.Mach = 2.0;
-cfg.aero.rhoInf = 0.0889;
-cfg.aero.soundSpeed = 340.0;
-cfg.aero.UInf = cfg.aero.Mach * cfg.aero.soundSpeed;
-cfg.aero.dynamicPressure = [];
-cfg.aero.flowAngle = 0.0;
-cfg.aero.includeDamping = true;
-cfg.aero.pressureSign = -1.0;
-```
-
-若 `cfg.aero.dynamicPressure = []`，程序按 `q_inf = 0.5*rhoInf*(Mach*soundSpeed)^2`
-正向计算动压；线性动压扫描也使用用户给定的 `rhoInf` 与 `soundSpeed`
-计算每个动压点对应的 `Mach`，不会反算空气密度或声速。
-
-时域积分：
-
-```matlab
-cfg.time.tspan = [0.0, 0.015];
-cfg.time.initialW = 0.10 * cfg.material.h;
-cfg.time.relTol = 1.0e-6;
-cfg.time.absTol = 1.0e-8;
-```
-
-非线性张量预计算：
-
-```matlab
-cfg.nonlinear.precomputeTensors = true;
-cfg.nonlinear.maxTensorDofs = 45;
-```
-
-## 示例脚本
-
-### `examples/demo_curved_panel.m`
-
-非线性曲板响应示例。默认会：
-
-- 组装 Pinho-Dowell 曲板模型；
-- 对第一个 `w` 模态施加初始扰动；
-- 用 `ode45` 积分；
-- 实时绘制 `(0.75a, 0.5b)` 处的 `w(t)`；
-- 打印该点和中心点的最终位移、最大位移。
-
-如果运行很慢，可以先降低：
-
-```matlab
-cfg.ritz.mMax = 3;
-cfg.ritz.nMax = 2;
-cfg.time.tspan = [0.0, 0.012];
-```
-
-### `examples/scan_flutter_pressure.m`
-
-线性动压扫描示例。会输出临界颤振动压、临界 Mach 数和 Dowell 无量纲动压。
-
-### `examples/compare_dowell1970_fig2.m`
-
-读取 WebPlotDigitizer 导出的 `Dowell 1970 Fig. 2` 三条曲线数据，用非线性时域方法搜索临界无量纲动压，并与文献数据同图对比。
-
-## 核心函数
-
-```text
-buildCurvedPanelModel(cfg)
-```
-
-组装模型，输出 `model.M, model.Ks, model.Cs, model.Ka, model.Ca, model.Fcurv` 等。
-
-```text
-internalForce(model, q)
-```
-
-计算完整结构内力 `f_int(q)`，自动选择张量预计算或逐 Gauss 点积分。
-
-```text
-responseRHS(t, y, model)
-```
-
-返回一阶状态方程右端 `[qd; qdd]`。
-
-```text
-simulateResponse(model, tspan, y0)
-```
-
-一次性时域积分，并返回 `out.t, out.q, out.qd, out.center`。
-
-```text
-sweepDynamicPressure(cfg, qGrid)
-```
-
-线性化动压扫描，返回增长率、频率、临界动压、临界 Mach 和无量纲动压。
-
-```text
-evaluateDisplacementAt(model, xi1, xi2, q)
-```
-
-根据广义坐标恢复指定参数点位移 `[u1; u2; w]`。
-
-## 计算为什么会慢
-
-当前模型对标 ShellPy 后，非线性项从旧版 `w`-only von Karman 扩展为完整三参数 Green-Lagrange 项。若 `ndof` 较大且张量预计算关闭，则每一次 `ode45` 右端函数都会遍历所有 Gauss 点重新计算非线性内力。
-
-典型耗时来源：
-
-```text
-responseRHS
-  internalForce
-    internalForceQuadrature
-      nonlinearMembraneStrainAndGradient
-```
-
-加速建议：
-
-- 降低 `cfg.ritz.mMax, cfg.ritz.nMax`；
-- 降低 `cfg.quad.nx, cfg.quad.ny`；
-- 缩短 `cfg.time.tspan`；
-- 提高 `cfg.nonlinear.maxTensorDofs` 以启用张量预计算，但会增加内存；
-- 对大规模算例考虑固定步积分、MEX、并行化或进一步张量化。
-
-## 验证
-
-运行：
-
-```matlab
-results = runtests("tests");
-assertSuccess(results)
-```
-
-该测试会检查：
-
-- enriched cosine 基的默认类型和 S/S 边界位移约束；
-- 平板曲率退化为零；
-- 面积因子为一；
-- 质量矩阵和刚度矩阵对称；
-- 质量矩阵正定；
-- 零位移内力为零；
-- 张量预计算内力与逐积分点内力一致；
-- 非线性内力随振幅增大。
-
-## 目录结构
-
-```text
-docs/derivation.md              建模与响应求解公式
-examples/demo_curved_panel.m    非线性响应实时绘图示例
-examples/scan_flutter_pressure.m 线性动压扫描
-examples/compare_dowell1970_fig2.m Dowell 1970 Fig. 2 对比
-src/config                      参数和 ABD
-src/geometry                    Pinho/ShellPy 中面几何
-src/ritz                        ShellPy enriched cosine Ritz 基
-src/core                        矩阵组装、内力、响应、动压扫描
-src/utils                       自由度映射和 Gauss 积分
-tests                           enriched cosine 基和平板退化测试
-```
-
-## 当前限制
-
-- 当前保留三参数 `u1,u2,w`，不是 ShellPy 的 FSDT7/EAS 六参数模型。
-- 默认 Ritz 基为 ShellPy 风格 enriched cosine；u/v 使用 C0 集，w 使用 C1 集，边界条件在 `cfg.ritz.boundary` 中配置。
-- 自定义 ABD 被视为已经处于目标工程 Voigt 记号和目标壳坐标下，不再自动材料坐标转换。
-- 高阶模态下完整三参数非线性非常耗时，需要控制阶数或启用更强的加速策略。
+详细公式映射见 [docs/derivation.md](docs/derivation.md)。

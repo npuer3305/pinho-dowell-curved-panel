@@ -71,15 +71,17 @@ for alpha = 1:2
     end
 end
 
-% Sanders-Koiter 曲率修正：保持刚体转动下的应变不变性。
+% Pinho 等（2026）式 (10)：Sanders-Koiter 曲率变化。
+% 注意 K^sigma_alpha 已包含论文附录 A.4 的有符号曲率约定。
 K = geom.curvatureMixed;
 for alpha = 1:2
     for beta = 1:2
         corr = 0.0;
         for s = 1:2
-            corr = corr + K(s, alpha) * gamma(beta, s) + K(s, beta) * gamma(alpha, s);
+            corr = corr + K(s, alpha)*dcu(s, beta) ...
+                + K(s, beta)*dcu(s, alpha);
         end
-        rhoTensor(alpha, beta) = rhoTensor(alpha, beta) - 0.5 * corr;
+        rhoTensor(alpha, beta) = rhoTensor(alpha, beta) + 0.5*corr;
     end
 end
 
@@ -91,7 +93,9 @@ dcuContra = geom.gConExt * dcu;
 mu = zeros(3, 1);
 mu(1) = -dcuContra(3, 1);
 mu(2) = -dcuContra(3, 2);
-mu(3) = dcuContra(1, 1) + dcuContra(2, 2);
+% Kirchhoff-Love/Sanders-Koiter 分支由论文式 (9) 给出
+% v_alpha=-u3_|alpha，并按五参数极限同时取 v3=0。
+mu(3) = 0.0;
 end
 
 function dcu = firstCovariantDerivative(u, du, C)
@@ -109,7 +113,7 @@ end
 end
 
 function ddcu = secondCovariantDerivative(u, du, ddu, dcu, C, dC)
-%SECONDCOVARIANTDERIVATIVE ShellPy displacement_second_covariant_derivatives。
+%SECONDCOVARIANTDERIVATIVE ShellPydisplacement_second_covariant_derivatives。
 ddcu = zeros(3, 2, 2);
 for i = 1:3
     for alpha = 1:2

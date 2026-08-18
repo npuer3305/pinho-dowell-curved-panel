@@ -1,5 +1,5 @@
 function model = buildCurvedPanelModel(cfg)
-%BUILDCURVEDPANELMODEL Assemble the ShellPy-aligned three-parameter panel model.
+%BUILDCURVEDPANELMODEL 组装 ShellPy 对齐的三参数曲板模型。
 % 保留三参数广义位移 q=[u1,u2,w]，其余尽量对标 ShellPy 的
 % Sanders-Koiter 三参数分支：
 %   1) Pinho 中面几何和三维 Christoffel 符号；
@@ -50,6 +50,7 @@ for ix = 1:cfg.quad.nx
         qp(iq).Bk = Bk;
         qp(iq).abd = abd;
         qp(iq).kin = kin;
+        qp(iq).vkSlopeModes = transverseSlopeModes(vals, dofs, ndof);
 
         % ShellPy 对标质量矩阵：使用 g^{ij}、厚度零/一/二阶惯性矩和 KL 转动项。
         [W0, W1, W2] = densityThicknessMoments(cfg.material, geom);
@@ -61,8 +62,10 @@ for ix = 1:cfg.quad.nx
             Bk.' * abd.B.' * Bm + Bk.' * abd.D * Bk);
 
         if cfg.aero.enabled
-            [dFlow, zFlow] = flowDerivatives(vals, geom, cfg.aero.flowAngle);
-            [kaLocal, caLocal, fLocal] = aeroTermsAt(vals, dFlow, zFlow, cfg.aero);
+            xiNormalized = xi1/cfg.domain.a;
+            etaNormalized = xi2/cfg.domain.b;
+            [kaLocal, caLocal, fLocal] = aeroTermsAt( ...
+                vals, geom, cfg.aero, xiNormalized, etaNormalized);
             Ka(dofs.w, dofs.w) = Ka(dofs.w, dofs.w) + weight * kaLocal;
             Ca(dofs.w, dofs.w) = Ca(dofs.w, dofs.w) + weight * caLocal;
             Fcurv(dofs.w) = Fcurv(dofs.w) + weight * fLocal;
@@ -75,7 +78,7 @@ for ix = 1:cfg.quad.nx
         if isfield(cfg.loads, "thermalResultants") && any(cfg.loads.thermalResultants ~= 0)
             NT = cfg.loads.thermalResultants(:);
             if numel(NT) ~= 3
-                error("buildCurvedPanelModel:thermal", "thermalResultants must have 3 entries.");
+                error("buildCurvedPanelModel:thermal", "thermalResultants 必须有 3 个条目。");
             end
             QT = QT + weight * (Bm.' * NT);
         end
@@ -119,7 +122,7 @@ end
 
 if isfield(cfg.aero, "soundSpeed") && ~isempty(cfg.aero.soundSpeed)
     if cfg.aero.soundSpeed <= 0
-        error("buildCurvedPanelModel:soundSpeed", "cfg.aero.soundSpeed must be positive.");
+        error("buildCurvedPanelModel:soundSpeed", "cfg.aero.soundSpeed 必须为正值。");
     end
     cfg.aero.UInf = cfg.aero.Mach * cfg.aero.soundSpeed;
 end
@@ -127,12 +130,60 @@ end
 if ~isfield(cfg.aero, "dynamicPressure") || isempty(cfg.aero.dynamicPressure)
     cfg.aero.dynamicPressure = 0.5 * cfg.aero.rhoInf * cfg.aero.UInf^2;
 end
+
+if ~isfield(cfg.aero, "model") || isempty(cfg.aero.model)
+    cfg.aero.model = "curvatureModified";
+end
+modelName = lower(string(cfg.aero.model));
+if modelName ~= "curvaturemodified" && modelName ~= "yanglocalpiston"
+    error("buildCurvedPanelModel:aeroModel", ...
+        "不支持空气动力学模型“%s”。", cfg.aero.model);
+end
+if modelName == "yanglocalpiston" ...
+        && (~isfield(cfg.aero, "localFlow") ...
+        || isempty(cfg.aero.localFlow))
+    error("buildCurvedPanelModel:localFlow", ...
+        "yangLocalPiston 模型需要 cfg.aero.localFlow。");
+end
+
+% Azzouz 使用 g_a=sqrt(lambda*Ca) 直接规定无量纲气动阻尼。
+% 令 t0=sqrt(rho*h*a^4/D)，则物理压力阻尼系数 c_p 满足
+% g_a=c_p*a^4/(D*t0)。pressureSign=-1 时 dampingPressureGain<0，
+% 移到方程左端后得到正的气动阻尼矩阵。
+if isfield(cfg.aero, "nondimDampingParameter") ...
+        && ~isempty(cfg.aero.nondimDampingParameter)
+    CaNondim = cfg.aero.nondimDampingParameter;
+    validateattributes(CaNondim, {'numeric'}, ...
+        {'real', 'finite', 'scalar', 'nonnegative'});
+    if cfg.aero.Mach <= 1.0
+        error("buildCurvedPanelModel:mach", ...
+            "无量纲活塞空气动力学要求马赫数 > 1。");
+    end
+    abdRef = makeABD(cfg.material);
+    Dref = abdRef.D(1, 1);
+    beta = sqrt(cfg.aero.Mach^2 - 1.0);
+    lambda = 2.0 * cfg.aero.dynamicPressure * cfg.domain.a^3 / (Dref * beta);
+    timeScale = sqrt(cfg.material.rho * cfg.material.h * cfg.domain.a^4 / Dref);
+    nondimDamping = sqrt(max(lambda, 0.0) * CaNondim);
+    dampingPressure = nondimDamping * Dref * timeScale / cfg.domain.a^4;
+    cfg.aero.nondimDynamicPressure = lambda;
+    cfg.aero.dampingPressureGain = cfg.aero.pressureSign * dampingPressure;
+end
 end
 
 function qp = emptyQuadraturePoint()
 %EMPTYQUADRATUREPOINT 积分点缓存模板。
 qp = struct("xi", [], "weight", [], "geom", [], "vals", [], ...
-    "Bm", [], "Bk", [], "abd", [], "kin", []);
+    "Bm", [], "Bk", [], "abd", [], "kin", [], "vkSlopeModes", []);
+end
+
+function slopeModes = transverseSlopeModes(vals, dofs, ndof)
+%TRANSVERSESLOPEMODES Marguerre-vK 使用的笛卡尔平面斜率。
+% Azzouz的中等旋转应变仅保留横向的乘积
+% 非线性膜应变中的位移斜率。
+slopeModes = zeros(2, ndof);
+slopeModes(1, dofs.w) = vals.w.d1(:).';
+slopeModes(2, dofs.w) = vals.w.d2(:).';
 end
 
 function abd = localShellABD(abd0, geom)
@@ -210,7 +261,7 @@ W2 = rho * I2;
 end
 
 function Mloc = massContribution(kin, gConExt, W0, W1, W2)
-%MASSCONTRIBUTION int rho g^{ij}(u_i+z mu_i)(u_j+z mu_j) det(A) dz。
+%MASSCONTRIBUTION 计算厚度积分 rho*g^{ij}(u_i+z*mu_i)(u_j+z*mu_j)*det(A)。
 U = kin.uModes;
 Mu = kin.muModes;
 Mloc = W0 * (U.' * gConExt * U) ...
@@ -226,7 +277,19 @@ dFlow = c * vals.d1 + s * vals.d2;
 zFlow = c * geom.R1(3) + s * geom.R2(3);
 end
 
-function [Ka, Ca, Fcurv] = aeroTermsAt(vals, dFlow, zFlow, aero)
+function [Ka, Ca, Fcurv] = aeroTermsAt( ...
+        vals, geom, aero, xiNormalized, etaNormalized)
+modelName = lower(string(aero.model));
+if modelName == "yanglocalpiston"
+    local = evaluateYangLocalFlowProfile( ...
+        aero.localFlow, xiNormalized, etaNormalized);
+    [dFlow, zFlow] = flowDerivatives( ...
+        vals, geom, local.flowAngle);
+else
+    local = struct();
+    [dFlow, zFlow] = flowDerivatives( ...
+        vals, geom, aero.flowAngle);
+end
 %AEROTERMSAT Dowell 一阶活塞/准定常气动力局部矩阵。
 if ~isfield(aero, "dynamicPressure") || isempty(aero.dynamicPressure)
     qInf = 0.5 * aero.rhoInf * aero.UInf^2;
@@ -235,21 +298,39 @@ else
 end
 
 if aero.Mach <= 1.0
-    error("buildCurvedPanelModel:mach", "Dowell piston aerodynamic model requires Mach > 1.");
+    error("buildCurvedPanelModel:mach", "Dowell 活塞空气动力学模型要求马赫数 > 1。");
 end
 
 beta = sqrt(aero.Mach^2 - 1.0);
 slopeGain = aero.pressureSign * 2.0 * qInf / beta;
-if isfield(aero, "includeDamping") && aero.includeDamping
-    pistonFactor = (aero.Mach^2 - 2.0) / (aero.Mach^2 - 1.0);
-    dampingGain = slopeGain * pistonFactor / aero.UInf;
+if isfield(aero, "includeDamping") && aero.includeDamping ...
+        && isfield(aero, "dampingPressureGain") ...
+        && ~isempty(aero.dampingPressureGain)
+    dampingGain = aero.dampingPressureGain;
+elseif isfield(aero, "includeDamping") && aero.includeDamping
+    if modelName == "yanglocalpiston"
+        % Yang等人，方程。 (5)、采用局部1/V_l系数。
+        dampingGain = slopeGain/aero.UInf;
+    else
+        pistonFactor = (aero.Mach^2 - 2.0) ...
+            /(aero.Mach^2 - 1.0);
+        dampingGain = slopeGain*pistonFactor/aero.UInf;
+    end
 else
     dampingGain = 0.0;
 end
 
-QaK = slopeGain * (vals.phi * dFlow.');
-QaC = dampingGain * (vals.phi * vals.phi.');
-QaF = slopeGain * vals.phi * zFlow;
+if modelName == "yanglocalpiston"
+    staticPressure = slopeGain*local.staticSlopeEquivalent;
+    slopeGain = slopeGain*local.slopeRatio;
+    dampingGain = dampingGain*local.dampingRatio;
+else
+    staticPressure = slopeGain*zFlow;
+end
+
+QaK = slopeGain*(vals.phi*dFlow.');
+QaC = dampingGain*(vals.phi*vals.phi.');
+QaF = staticPressure*vals.phi;
 
 Ka = -QaK;
 Ca = -QaC;

@@ -1,9 +1,9 @@
 function [x, w] = gaussLegendre(n, xmin, xmax)
-%GAUSSLEGENDRE n-point Gauss-Legendre rule mapped to [xmin, xmax].
+%GAUSSLEGENDRE n 点高斯-勒让德规则映射到 [xmin, xmax]。
 % 返回积分点 x 和权重 w，用于参数域面积积分。
 
 if n < 1 || fix(n) ~= n
-    error("gaussLegendre:n", "n must be a positive integer.");
+    error("gaussLegendre:n", "n 必须是正整数。");
 end
 
 % 单点积分的特殊情况，避免后面特征值法产生空矩阵。

@@ -1,0 +1,33 @@
+%TEST_MARGUERRE_VON_KARMAN_TANGENT 检查可选的Azzouz 运动学。
+clear; clc;
+
+projectRoot = fileparts(fileparts(mfilename("fullpath")));
+addpath(genpath(fullfile(projectRoot, "src")));
+
+cfg = pinhoFlutterPanelConfig("SSSS", 5.0, 100.0, 3, 2);
+cfg.nonlinear.kinematics = "marguerreVonKarman";
+cfg.nonlinear.precomputeTensors = false;
+model = buildCurvedPanelModel(cfg);
+
+rng(19);
+q = 2.0e-5 * randn(model.ndof, 1);
+dq = randn(model.ndof, 1);
+dq = dq / norm(dq);
+step = 2.0e-8;
+
+analytic = internalTangent(model, q) * dq;
+finiteDifference = (internalForce(model, q + step*dq) ...
+    - internalForce(model, q - step*dq)) / (2.0*step);
+relativeError = norm(analytic-finiteDifference) ...
+    / max(norm(finiteDifference), eps);
+assert(relativeError < 2.0e-7);
+
+% Marguerre-vK 非线性应变仅取决于 w。  当 w=0 时，
+% 内力必须在任意 u/v 幅度下保持精确的线性。
+qInplane = q;
+qInplane(model.dofs.w) = 0.0;
+linearResidual = internalForce(model, qInplane) - model.Ks*qInplane;
+assert(norm(linearResidual) / max(norm(model.Ks*qInplane), eps) < 1.0e-12);
+
+fprintf("test_marguerre_von_karman_tangent 已通过。相对误差=%.3e\n", ...
+    relativeError);

@@ -1,5 +1,5 @@
 function R = surfacePoint(surface, xi1, xi2, domain)
-%SURFACEPOINT Middle-surface position vector R(xi1, xi2).
+%SURFACEPOINT 中面位置矢量R(xi1, xi2)。
 % 根据曲面类型返回中面位置矢量 R=[x;y;z]。
 
 kind = lower(string(surface.kind));
@@ -18,30 +18,46 @@ switch kind
         kxy = getFieldOr(surface, "kxy", 4.0 * getFieldOr(surface, "Hxy", 0.0) / (domain.a * domain.b));
         z = 0.5 * kx * x0^2 + 0.5 * ky * y0^2 + kxy * x0 * y0;
 
-    case "cylindrical"
+    case {"cylindrical", "cylindricalcrossflow"}
         % 圆柱曲面：默认沿 xi1 方向弯曲，radius 的符号控制凸凹方向。
-        x0 = xi1 - 0.5 * domain.a;
+        axisName = lower(string(getFieldOr(surface, "axis", "xi1")));
+        if kind == "cylindricalcrossflow"
+            axisName = "xi2";
+        end
+        if axisName == "xi1"
+            coordinate = xi1 - 0.5 * domain.a;
+        elseif axisName == "xi2"
+            coordinate = xi2 - 0.5 * domain.b;
+        else
+            error("surfacePoint:cylinderAxis", ...
+                "surface.axis 必须是“xi1”或“xi2”。");
+        end
         radius = getFieldOr(surface, "radius", inf);
         if isinf(radius)
             z = 0.0;
         else
-            z = radius - sign(radius) * sqrt(max(radius^2 - x0^2, 0.0));
+            if abs(coordinate) >= abs(radius)
+                error("surfacePoint:cylinderDomain", ...
+                    "圆柱半径必须超过曲板弦长的一半。");
+            end
+            z = radius - sign(radius) ...
+                * sqrt(radius^2-coordinate^2);
         end
 
     case "custom"
         % 自定义曲面：由用户函数句柄直接给出 R(xi1,xi2)。
         if ~isfield(surface, "customR") || isempty(surface.customR)
-            error("surfacePoint:custom", "surface.customR must be a function handle.");
+            error("surfacePoint:custom", "surface.customR 必须是函数句柄。");
         end
         R = surface.customR(xi1, xi2);
         R = R(:);
         if numel(R) ~= 3
-            error("surfacePoint:customSize", "customR must return a 3-vector.");
+            error("surfacePoint:customSize", "customR 必须返回 3 向量。");
         end
         return;
 
     otherwise
-        error("surfacePoint:kind", "Unknown surface kind '%s'.", kind);
+        error("surfacePoint:kind", "未知的表面类型“%s”。", kind);
 end
 
 % 参数域坐标直接作为 x、y，z 由曲面方程给出。

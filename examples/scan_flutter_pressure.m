@@ -1,4 +1,4 @@
-%SCAN_FLUTTER_PRESSURE Linearized dynamic-pressure sweep.
+%SCAN_FLUTTER_PRESSURE 线性化动压扫描。
 % 线性化动压扫描：寻找最大实部特征值首次非负的位置。
 
 clear; clc;
@@ -26,10 +26,10 @@ else
     fprintf("Dowell 无量纲动压 lambda_f = %.6e\n", sweep.flutterNondimDynamicPressure);
 end
 
-% max real eigenvalue > 0 表示线性系统出现指数增长。
-figure("Name", "Linear flutter sweep");
+% 最大特征值实部 > 0 表示线性系统出现指数增长。
+figure("Name", "线性颤振扫描");
 plot(sweep.q, sweep.growth, "o-", "LineWidth", 1.2);
 grid on;
-xlabel("dynamic pressure q_inf (Pa)");
-ylabel("max real eigenvalue (1/s)");
-title("Linearized Pinho-Dowell flutter indicator");
+xlabel("动压 q_inf（Pa）");
+ylabel("最大特征值实部 (1/s)");
+title("线性化Pinho-Dowell颤振指示器");
