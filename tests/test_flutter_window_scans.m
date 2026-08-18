@@ -1,4 +1,4 @@
-%TEST_FLUTTER_WINDOW_SCANS Check onset/restabilization window detection.
+%TEST_FLUTTER_WINDOW_SCANS 检查起始/再稳定窗口检测。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -42,4 +42,4 @@ assert(ismember("assignmentCost", ...
 assert(all(isfinite(pinho.branchScan.assignmentCost)));
 assert(all(pinho.branchScan.MAC >= 0.0 & pinho.branchScan.MAC <= 1.0));
 
-fprintf("test_flutter_window_scans passed.\n");
+fprintf("test_flutter_window_scans 已通过。\n");

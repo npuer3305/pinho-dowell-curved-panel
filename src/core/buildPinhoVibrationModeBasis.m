@@ -1,19 +1,16 @@
 function modalBasis = buildPinhoVibrationModeBasis( ...
         referenceModel, modeCount, options)
-%BUILDPINHOVIBRATIONMODEBASIS Dry transverse modes for Pinho projection.
+%BUILDPINHOVIBRATIONMODEBASIS 构造用于 Pinho 投影的干态横向振型。
 %
-% The uploaded elastic-boundary study expands displacement in reference
-% free-vibration modes and uses the same functions as Galerkin weights.
-% For the three-field Pinho shell, the corresponding transverse
-% eigenproblem is obtained after quasi-static condensation of u and v:
+% 按照所参考弹性边界研究的方法，将位移展开为自由振动模态，并用同一组
+% 函数作为 Galerkin 权函数。对三位移场 Pinho 壳，在 u、v 准静态凝聚后
+% 求解横向特征值问题：
 %
-%   Kc*phi_j = omega_j^2*Mc*phi_j.
+% Kc*phi_j = omega_j^2*Mc*phi_j。
 %
-% The modes are computed once at zero aerodynamic loading and zero
-% displacement, then mass-normalized.  PhiW maps modal coordinates to the
-% parent transverse Ritz coordinates.  The enriched Ritz set is therefore
-% only a high-fidelity carrier used to compute the physical mode shapes;
-% it is not the final flutter basis.
+% 这些振型在零气动载荷和零位移状态下计算，并进行质量归一化。
+% PhiW 将模态坐标映射到父横向 Ritz 坐标。因此，富集 Ritz 集合仅作为
+% 计算物理振型的高阶父空间，而不是最终采用的颤振基函数。
 
 if nargin < 2 || isempty(modeCount)
     modeCount = min(8, referenceModel.nMode);
@@ -23,7 +20,7 @@ if nargin < 3
 end
 if isfield(referenceModel.dofs, "thetaX")
     error("buildPinhoVibrationModeBasis:FSDT", ...
-        "This function currently supports the three-field Pinho panel.");
+        "本函数目前仅支持三位移场 Pinho 曲板。");
 end
 validateattributes(modeCount, {'numeric'}, ...
     {'real', 'finite', 'scalar', 'integer', 'positive'});
@@ -33,7 +30,7 @@ referenceState = readOption(options, ...
 referenceState = referenceState(:);
 if numel(referenceState) ~= referenceModel.ndof
     error("buildPinhoVibrationModeBasis:referenceState", ...
-        "referenceState must contain referenceModel.ndof entries.");
+        "referenceState 必须包含 referenceModel.ndof 个条目。");
 end
 
 parentMask = readOption(options, ...
@@ -41,8 +38,8 @@ parentMask = readOption(options, ...
 parentMask = logical(parentMask(:));
 if numel(parentMask) ~= referenceModel.nMode || ~any(parentMask)
     error("buildPinhoVibrationModeBasis:parentMask", ...
-        ["parentTransverseModeMask must select at least one of " ...
-         "referenceModel.nMode coordinates."]);
+        ["parentTransverseModeMask 必须从 referenceModel.nMode 个坐标中" ...
+         "至少选择一项。"]);
 end
 
 dryModel = scalePinhoAerodynamics(referenceModel, 0.0);
@@ -69,15 +66,15 @@ vectorsConditioned = real(vectorsConditioned(:, valid));
 vectorsConditioned = vectorsConditioned(:, order);
 if numel(eigenvalues) < modeCount
     error("buildPinhoVibrationModeBasis:modeCount", ...
-        "Only %d positive dry transverse modes are available.", ...
+        "仅有 %d 个正值干态横向模态可用。", ...
         numel(eigenvalues));
 end
 eigenvalues = eigenvalues(1:modeCount);
 PhiW = conditioned.transform ...
     * vectorsConditioned(:, 1:modeCount);
 
-% Joint normalization preserves orthogonality when two frequencies are
-% close and their individual eigenvectors can rotate within a cluster.
+% 当两个频率接近、相应特征向量可在模态簇内旋转时，联合归一化仍可
+% 保持各振型的正交性。
 massGram = 0.5*(PhiW.'*dryReduction.M*PhiW ...
     + PhiW.'*dryReduction.M.'*PhiW);
 normalizer = chol(massGram);

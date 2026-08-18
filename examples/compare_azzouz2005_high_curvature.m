@@ -1,8 +1,8 @@
-%% Progressive high-curvature comparison with Azzouz (2005), Fig. 4.33
-% This benchmark is intentionally focused on H/h = 4, 4.5 and 5.  It
-% compares every physically motivated model improvement at H/h=5, then
-% evaluates the final SSSS Navier-FSDT model across the high-curvature
-% range.  No coefficient is fitted to the digitized reference values.
+%% 渐进式高曲率与Azzouz (2005)比较，图4.33
+% 该基准有意关注 H/h = 4、4.5 和 5。
+% 比较 H/h=5 时的每个物理激励模型改进，然后
+% 评估高曲率范围内的最终SSSSNavier-FSDT模型
+% 范围。  没有系数适合数字化参考值。
 
 clear; close all; clc;
 
@@ -26,11 +26,11 @@ search.tolerance = 0.3125;
 search.maxBisections = 12;
 search.inplaneInertia = "neglect";
 
-%% 1. Progressive changes at H/h=5
+%% 1. H/h=5时的渐进变化
 stageName = [ ...
-    "Pinho KL enriched, full GL, retained u/v inertia"
-    "Pinho KL enriched + quasi-static u/v"
-    "Pinho KL enriched + Marguerre-vK"
+    "Pinho KL 富集，完整 GL，保留u/v惯性"
+    "Pinho KL 富集+准静态u/v"
+    "Pinho KL 富集基 + Marguerre–von Kármán"
     "KL Navier + Marguerre-vK"
     "FSDT Navier + Marguerre-vK"];
 stageOrder = [6,4; 6,4; 6,4; 8,5; 8,5];
@@ -95,7 +95,7 @@ progressive = table(stageName, stageOrder(:,1), stageOrder(:,2), ...
 writetable(progressive, fullfile(outputDir, ...
     "H5_progressive_improvements.csv"));
 
-%% 2. Final high-curvature comparison
+%% 2. 最终高曲率对比
 heightRise = [4.0; 4.5; 5.0];
 computed = nan(size(heightRise));
 frequencyHz = nan(size(heightRise));
@@ -131,24 +131,24 @@ writetable(comparison, fullfile(outputDir, ...
     "final_high_curvature_comparison.csv"));
 
 fig = figure("Color", "w", ...
-    "Name", "Azzouz high-curvature comparison");
+    "Name", "Azzouz 高曲率比较");
 plot(heightRise, azzouzModes12, "o-", "LineWidth", 1.5, ...
-    "DisplayName", "Azzouz modes 1/2"); hold on;
+    "DisplayName", "Azzouz 模态 1/2"); hold on;
 plot(heightRise, azzouzModes67, "s--", "LineWidth", 1.5, ...
-    "DisplayName", "Azzouz modes 6/7");
+    "DisplayName", "Azzouz 模态 6/7");
 plot(heightRise, computed, "d-", "LineWidth", 1.8, ...
-    "DisplayName", "Navier-FSDT Ritz, first instability");
+    "DisplayName", "Navier-FSDT Ritz，首次失稳");
 grid on; box on;
 xlabel("H/h");
-ylabel("nondimensional pressure \lambda");
-title("High-curvature SSSS panel: no fitted parameters");
+ylabel("无量纲压力\lambda");
+title("高曲率 SSSS 曲板：无拟合参数");
 legend("Location", "best");
 exportgraphics(fig, fullfile(outputDir, ...
     "final_high_curvature_comparison.png"), "Resolution", 250);
 savefig(fig, fullfile(outputDir, ...
     "final_high_curvature_comparison.fig"));
 
-%% 3. H/h=5 spatial-order convergence
+%% 3. H/h=5空间阶收敛
 orders = [4,3; 6,4; 8,5; 10,6];
 orderLambda = nan(size(orders,1), 1);
 orderFrequency = nan(size(orders,1), 1);
@@ -175,7 +175,7 @@ orderConvergence = table(orders(:,1), orders(:,2), orderLambda, ...
 writetable(orderConvergence, fullfile(outputDir, ...
     "H5_spatial_order_convergence.csv"));
 
-%% 4. Final-model window audit from lambda=0 to 2000
+%% 4. 最终模型窗口审计从 lambda=0 到 2000
 cfg = azzouz2005PanelConfig(5.0, 100.0, 8, 5);
 model = buildAzzouzFSDTRitzModel(cfg);
 windowOptions.lambdaMin = 0.0;
@@ -199,14 +199,14 @@ disp(progressive);
 disp(comparison);
 disp(orderConvergence);
 disp(windowResult.windows);
-fprintf("Results written to %s\n", outputDir);
+fprintf("结果已写入：%s\n", outputDir);
 
 function value = referenceAt(benchmark, heightRise, family)
 mask = abs(benchmark.H_over_h-heightRise) < 1.0e-10 ...
     & benchmark.mode_family == family;
 if nnz(mask) ~= 1
     error("compare_azzouz2005_high_curvature:reference", ...
-        "Expected one Azzouz value for H/h=%g, %s.", ...
+        "H/h=%g、%s 的预期值为 Azzouz。", ...
         heightRise, family);
 end
 value = benchmark.lambda_critical(mask);

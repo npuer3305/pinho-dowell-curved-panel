@@ -15,13 +15,13 @@ if numel(y0) == n
     % 如果只给初位移，则默认初速度为零。
     y0 = [y0; zeros(n, 1)];
 elseif numel(y0) ~= 2 * n
-    error("simulateResponse:y0", "Initial state must have ndof or 2*ndof entries.");
+    error("simulateResponse:y0", "初始状态必须有 ndof 或 2*ndof 条目。");
 end
 
-% Integrate in a mass-whitened dynamic subspace.  The nonlinear internal
-% force and any user force are still evaluated in the original physical
-% Ritz coordinates, so no nonlinear tensor or boundary information is
-% lost when near-dependent mass directions are removed.
+% 集成到质量白化的动态子空间中。  无形的内部
+% 力和任何用户力仍以原始物理值进行评估
+% Ritz坐标，因此没有非线性张量或边界信息
+% 当近依赖质量方向被移除时丢失。
 settings = massConditioningSettings(model, struct());
 conditioned = conditionDynamicSystem( ...
     model.M, model.Ks+model.Ka, model.Cs+model.Ca, eye(n), settings);

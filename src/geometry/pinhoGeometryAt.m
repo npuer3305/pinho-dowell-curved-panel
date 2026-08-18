@@ -31,7 +31,7 @@ a2 = der.R2;
 cross12 = cross(a1, a2);
 sqrtA = norm(cross12);
 if sqrtA <= eps
-    error("pinhoGeometryAt:singular", "Singular middle-surface mapping.");
+    error("pinhoGeometryAt:singular", "奇异中面映射。");
 end
 n = cross12 / sqrtA;
 

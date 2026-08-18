@@ -1,10 +1,10 @@
-%% Ritz-order audit for the Amirzadegan-Dowell/Anderson curved panels
-% The 2019 paper retained six streamwise and two spanwise-symmetric
-% transverse functions.  This audit keeps the same two symmetric
-% spanwise Pinho functions and increases only the streamwise Ritz order.
-% It is deliberately separated from the full-window validation because
-% it searches only the first instability and is intended as a truncation
-% diagnostic, not as a replacement for the 0 <= lambda <= 2000 scan.
+%% Ritz-Amirzadegan-Dowell/Anderson弧形曲板的阶次审核
+% 2019年的论文保留了6个流向和2个展向对称
+% 横向功能。  此审计保持相同的两个对称
+% 展向Pinho起作用并仅增加流向Ritz顺序。
+% 它故意与全窗口验证分开，因为
+% 它仅搜索第一个不稳定性，旨在作为截断
+% 诊断，不能替代 0 <= lambda <= 2000 扫描。
 
 clear; close all; clc;
 
@@ -39,9 +39,9 @@ for caseId = 1:numel(HOverH)
             thicknessIn(caseId), Mach, mMax, nMax);
         model = buildCurvedPanelModel(cfg);
 
-        % For the C-C one-dimensional Pinho set, odd n indices are
-        % symmetric about the spanwise midline.  With nMax=3 this retains
-        % two functions, matching the paper's transverse subspace size.
+        % 对于 C-C 一维Pinho集，奇数 n 索引为
+        % 关于展向中线对称。  nMax=3 保留
+        % 两个函数，与论文的横向子空间大小相匹配。
         options.transverseModeMask = mod(model.basis.n, 2) == 1;
         critical = findPinhoFlutterCriticalLambda(model, options);
 
@@ -75,8 +75,8 @@ for caseId = 1:numel(HOverH)
             'frequencyChangePercent','dominantWM','dominantWN'});
         audit = [audit; one]; %#ok<AGROW>
 
-        fprintf(['H/h=%4.1f, order=%2dx%d (symmetric w): ', ...
-            'lambda=%9.3f, f=%8.3f Hz, mode=(%g,%g)\n'], ...
+        fprintf(['H/h=%4.1f，阶次=%2dx%d（对称w）：', ...
+            'lambda=%9.3f, f=%8.3f Hz, 模态=(%g,%g)\n'], ...
             HOverH(caseId), mMax, nMax, lambdaCritical, frequencyHz, ...
             dominantM, dominantN);
         previousLambda = lambdaCritical;

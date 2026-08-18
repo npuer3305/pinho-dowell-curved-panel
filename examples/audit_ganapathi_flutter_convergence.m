@@ -1,8 +1,8 @@
-%% Ganapathi deep-panel Ritz-order convergence audit
-% This example deliberately reports no trusted critical pressure unless
-% the last two order increments agree in pressure and frequency.  It also
-% exposes isolated early windows caused by an order-specific near
-% degeneracy of two dry structural modes.
+%% Ganapathi深层曲板Ritz阶收敛审核
+% 此示例故意报告不可信的临界压力，除非
+% 最后两个阶次增量在压力和频率上一致。  它还
+% 暴露由阶次特定的近邻引起的孤立的早期窗口
+% 两种干结构模态的简并性。
 
 clear; close all; clc;
 
@@ -46,7 +46,7 @@ options.search.stabilityTolerance = 1.0e-7;
 audit = assessPinhoFlutterOrderConvergence( ...
     benchmark.pinho, orders, options);
 disp(audit.table);
-fprintf("status=%s, trusted lambda=%g\n", ...
+fprintf("状态=%s，可信 lambda=%g\n", ...
     audit.status, audit.trustedLambda);
 writetable(audit.table, fullfile(outputDir, ...
     "ganapathi_ab2_Rb2_order_convergence.csv"));

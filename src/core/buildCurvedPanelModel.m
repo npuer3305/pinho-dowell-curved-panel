@@ -1,5 +1,5 @@
 function model = buildCurvedPanelModel(cfg)
-%BUILDCURVEDPANELMODEL Assemble the ShellPy-aligned three-parameter panel model.
+%BUILDCURVEDPANELMODEL 组装 ShellPy 对齐的三参数曲板模型。
 % 保留三参数广义位移 q=[u1,u2,w]，其余尽量对标 ShellPy 的
 % Sanders-Koiter 三参数分支：
 %   1) Pinho 中面几何和三维 Christoffel 符号；
@@ -78,7 +78,7 @@ for ix = 1:cfg.quad.nx
         if isfield(cfg.loads, "thermalResultants") && any(cfg.loads.thermalResultants ~= 0)
             NT = cfg.loads.thermalResultants(:);
             if numel(NT) ~= 3
-                error("buildCurvedPanelModel:thermal", "thermalResultants must have 3 entries.");
+                error("buildCurvedPanelModel:thermal", "thermalResultants 必须有 3 个条目。");
             end
             QT = QT + weight * (Bm.' * NT);
         end
@@ -122,7 +122,7 @@ end
 
 if isfield(cfg.aero, "soundSpeed") && ~isempty(cfg.aero.soundSpeed)
     if cfg.aero.soundSpeed <= 0
-        error("buildCurvedPanelModel:soundSpeed", "cfg.aero.soundSpeed must be positive.");
+        error("buildCurvedPanelModel:soundSpeed", "cfg.aero.soundSpeed 必须为正值。");
     end
     cfg.aero.UInf = cfg.aero.Mach * cfg.aero.soundSpeed;
 end
@@ -137,13 +137,13 @@ end
 modelName = lower(string(cfg.aero.model));
 if modelName ~= "curvaturemodified" && modelName ~= "yanglocalpiston"
     error("buildCurvedPanelModel:aeroModel", ...
-        "Unsupported aerodynamic model '%s'.", cfg.aero.model);
+        "不支持空气动力学模型“%s”。", cfg.aero.model);
 end
 if modelName == "yanglocalpiston" ...
         && (~isfield(cfg.aero, "localFlow") ...
         || isempty(cfg.aero.localFlow))
     error("buildCurvedPanelModel:localFlow", ...
-        "yangLocalPiston requires cfg.aero.localFlow.");
+        "yangLocalPiston 模型需要 cfg.aero.localFlow。");
 end
 
 % Azzouz 使用 g_a=sqrt(lambda*Ca) 直接规定无量纲气动阻尼。
@@ -157,7 +157,7 @@ if isfield(cfg.aero, "nondimDampingParameter") ...
         {'real', 'finite', 'scalar', 'nonnegative'});
     if cfg.aero.Mach <= 1.0
         error("buildCurvedPanelModel:mach", ...
-            "Nondimensional piston aerodynamics requires Mach > 1.");
+            "无量纲活塞空气动力学要求马赫数 > 1。");
     end
     abdRef = makeABD(cfg.material);
     Dref = abdRef.D(1, 1);
@@ -178,9 +178,9 @@ qp = struct("xi", [], "weight", [], "geom", [], "vals", [], ...
 end
 
 function slopeModes = transverseSlopeModes(vals, dofs, ndof)
-%TRANSVERSESLOPEMODES Cartesian planform slopes used by Marguerre-vK.
-% Azzouz's moderate-rotation strain retains only products of transverse
-% displacement slopes in the nonlinear membrane strain.
+%TRANSVERSESLOPEMODES Marguerre-vK 使用的笛卡尔平面斜率。
+% Azzouz的中等旋转应变仅保留横向的乘积
+% 非线性膜应变中的位移斜率。
 slopeModes = zeros(2, ndof);
 slopeModes(1, dofs.w) = vals.w.d1(:).';
 slopeModes(2, dofs.w) = vals.w.d2(:).';
@@ -261,7 +261,7 @@ W2 = rho * I2;
 end
 
 function Mloc = massContribution(kin, gConExt, W0, W1, W2)
-%MASSCONTRIBUTION int rho g^{ij}(u_i+z mu_i)(u_j+z mu_j) det(A) dz。
+%MASSCONTRIBUTION 计算厚度积分 rho*g^{ij}(u_i+z*mu_i)(u_j+z*mu_j)*det(A)。
 U = kin.uModes;
 Mu = kin.muModes;
 Mloc = W0 * (U.' * gConExt * U) ...
@@ -298,7 +298,7 @@ else
 end
 
 if aero.Mach <= 1.0
-    error("buildCurvedPanelModel:mach", "Dowell piston aerodynamic model requires Mach > 1.");
+    error("buildCurvedPanelModel:mach", "Dowell 活塞空气动力学模型要求马赫数 > 1。");
 end
 
 beta = sqrt(aero.Mach^2 - 1.0);
@@ -309,7 +309,7 @@ if isfield(aero, "includeDamping") && aero.includeDamping ...
     dampingGain = aero.dampingPressureGain;
 elseif isfield(aero, "includeDamping") && aero.includeDamping
     if modelName == "yanglocalpiston"
-        % Yang et al., Eq. (5), uses the local 1/V_l coefficient.
+        % Yang等人，方程。 (5)、采用局部1/V_l系数。
         dampingGain = slopeGain/aero.UInf;
     else
         pistonFactor = (aero.Mach^2 - 2.0) ...

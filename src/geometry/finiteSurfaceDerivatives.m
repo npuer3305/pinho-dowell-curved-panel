@@ -1,7 +1,7 @@
 function der = finiteSurfaceDerivatives(surface, xi1, xi2, domain)
-%FINITESURFACEDERIVATIVES Surface position and first/second derivatives.
-% Built-in flat, parabolic and cylindrical surfaces use exact derivatives.
-% Only a user-supplied custom surface falls back to central differences.
+%FINITESURFACEDERIVATIVES 表面位置和一阶/二阶导数。
+% 内置平面、抛物线和圆柱面使用精确导数。
+% 只有用户提供的自定义表面才会回到中心差异。
 
 kind = lower(string(surface.kind));
 if ismember(kind, ["flat", "parabolic", "cylindrical", ...
@@ -70,7 +70,7 @@ switch kind
         end
         if ~ismember(axisName, ["xi1", "xi2"])
             error("finiteSurfaceDerivatives:cylinderAxis", ...
-                "surface.axis must be 'xi1' or 'xi2'.");
+                "surface.axis 必须是“xi1”或“xi2”。");
         end
         if axisName == "xi1"
             coordinate = x0;
@@ -85,7 +85,7 @@ switch kind
             radicand = radius^2-coordinate^2;
             if radicand <= 0.0
                 error("finiteSurfaceDerivatives:cylinderDomain", ...
-                    "Cylindrical radius must exceed half the panel chord.");
+                    "圆柱半径必须超过曲板弦长的一半。");
             end
             root = sqrt(radicand);
             s = sign(radius);

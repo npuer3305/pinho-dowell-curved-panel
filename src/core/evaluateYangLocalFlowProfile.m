@@ -1,16 +1,16 @@
 function local = evaluateYangLocalFlowProfile(profile, xi, eta)
-%EVALUATEYANGLOCALFLOWPROFILE Interpolate normalized Yang mean-flow fields.
+%EVALUATEYANGLOCALFLOWPROFILE 插值归一化Yang 平均流场。
 %
-% xi and eta are normalized planform coordinates in [0,1].  A profile may
-% be streamwise-only (scalar eta) or a tensor-product 2-D CFD table whose
-% fields have size numel(xiGrid)-by-numel(etaGrid).
+% xi 和 eta 是 [0,1] 中的归一化平面坐标。  个人资料可以
+% 既可采用纯流向剖面（eta 为标量），也可采用张量积二维 CFD 表；其
+% 字段的大小为numel(xiGrid)-by-numel(etaGrid)。
 
 required = ["xi","slopeRatio","dampingRatio", ...
     "staticSlopeEquivalent"];
 for name = required
     if ~isfield(profile, name)
         error("evaluateYangLocalFlowProfile:field", ...
-            "The local-flow profile is missing field '%s'.", name);
+            "局部流剖面缺少字段“%s”。", name);
     end
 end
 if nargin < 3 || isempty(eta)
@@ -37,7 +37,7 @@ end
 if ~isfield(profile, fieldName) || isempty(profile.(fieldName))
     if isempty(defaultValue)
         error("evaluateYangLocalFlowProfile:field", ...
-            "The local-flow profile is missing field '%s'.", fieldName);
+            "局部流剖面缺少字段“%s”。", fieldName);
     end
     value = defaultValue;
     return;
@@ -51,7 +51,7 @@ if hasTwoDimensions
     expected = [numel(xGrid), numel(yGrid)];
     if ~isequal(size(field), expected)
         error("evaluateYangLocalFlowProfile:size", ...
-            "Field '%s' must have size %d-by-%d.", ...
+            "字段“%s”的尺寸必须为%d × %d。", ...
             fieldName, expected(1), expected(2));
     end
     value = interp2(yGrid, xGrid, field, eta, xi, "linear");
@@ -60,7 +60,7 @@ elseif isscalar(field)
 else
     if numel(field) ~= numel(xGrid)
         error("evaluateYangLocalFlowProfile:size", ...
-            "Streamwise field '%s' must have numel(profile.xi) entries.", ...
+            "流向字段“%s”必须具有numel(profile.xi) 个条目。", ...
             fieldName);
     end
     value = interp1(xGrid, field(:), xi, "linear");

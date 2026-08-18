@@ -1,4 +1,4 @@
-%TEST_FLUTTER_CONVERGENCE_DIAGNOSTICS Global assignment and Ritz nesting.
+%TEST_FLUTTER_CONVERGENCE_DIAGNOSTICS 全局赋值和Ritz 嵌套。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -9,8 +9,8 @@ cost = [4,1,3;2,0,5;3,2,2];
 assert(isequal(assignment, [2;1;3]));
 assert(abs(totalCost-5.0) < eps);
 
-% Ganapathi & Varadan Eq. (12) also restrains the tangential FSDT
-% rotations on a simply supported edge.
+% Ganapathi & 瓦拉丹方程。 (12) 也抑制切向FSDT
+% 在简支边上旋转。
 spec.boundaryModel = "Ganapathi_SSSS";
 spec.aOverB = 2.0;
 spec.aOverH = 200.0;
@@ -29,8 +29,8 @@ yEdge = evalSineBasis(basis, ...
 assert(norm(xEdge.thetaY.phi, inf) < 1.0e-12);
 assert(norm(yEdge.thetaX.phi, inf) < 1.0e-12);
 
-% With identical quadrature, the enriched tensor-product sets are exactly
-% nested at matrix level even though their global DOF ordering changes.
+% 具有相同的正交性，富集张量积集合恰好是
+% 嵌套在矩阵级别，即使它们的全局DOF排序发生变化。
 cfg = pinhoFlutterPanelConfig("SSSS", 0.0, 100.0, 2, 2);
 cfg.quad.nx = 14;
 cfg.quad.ny = 14;
@@ -40,10 +40,10 @@ cfg.ritz.nMax = 3;
 fine = buildCurvedPanelModel(cfg);
 audit = auditNestedRitzModels(coarse, fine);
 assert(audit.maximumRelativeError < 1.0e-12, ...
-    "Nested Ritz submatrix error is %.3e.", ...
+    "嵌套 Ritz 子矩阵误差为%.3e。", ...
     audit.maximumRelativeError);
 
-% A short flat-panel order audit exercises the trusted-result gate.
+% 简短的平板阶次审核会执行可信结果门。
 baseCfg = pinhoFlutterPanelConfig("SSSS", 0.0, 100.0, 4, 3);
 convergenceOptions.requiredConsecutive = 1;
 convergenceOptions.relativeLambdaTolerance = 0.10;
@@ -60,5 +60,5 @@ assert(all(result.table.nestingError(2:end) < 1.0e-12));
 assert(all(result.table.retainedRank == result.table.originalRank));
 
 fprintf([ ...
-    'test_flutter_convergence_diagnostics passed. ' ...
-    'trusted flat lambda=%.6f.\n'], result.trustedLambda);
+    'test_flutter_convergence_diagnostics 已通过。 ' ...
+    '可信平板 lambda=%.6f.\n'], result.trustedLambda);

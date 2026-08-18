@@ -1,7 +1,7 @@
 function settings = massConditioningSettings(model, options)
-%MASSCONDITIONINGSETTINGS Merge default, model, and call-site settings.
-% Call-site overrides may be supplied either as options.massConditioning
-% or directly as fields of options when this helper is called explicitly.
+%MASSCONDITIONINGSETTINGS 合并默认、模型和呼叫站点设置。
+% 调用站点覆盖可以作为选项提供。massConditioning
+% 或者当显式调用此帮助器时直接作为选项字段。
 
 if nargin < 1
     model = struct();
@@ -34,7 +34,7 @@ validateattributes(settings.minimumRetainedRank, {'numeric'}, ...
     {'real', 'finite', 'scalar', 'integer', 'positive'});
 if ~ismember(settings.rankPolicy, ["truncate", "error"])
     error("massConditioningSettings:rankPolicy", ...
-        "rankPolicy must be 'truncate' or 'error'.");
+        "rankPolicy 必须取 'truncate'（截断）或 'error'（报错）。");
 end
 end
 

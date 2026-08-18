@@ -1,13 +1,13 @@
 function audit = auditNestedRitzModels(coarse, fine)
-%AUDITNESTEDRITZMODELS Verify matrix nesting between two Ritz assemblies.
-% The models must use the same formulation, geometry, material, loading,
-% and quadrature rule.  The fine (m,n) set must contain every coarse pair.
+%AUDITNESTEDRITZMODELS 验证两个Ritz 组件之间的矩阵嵌套。
+% 模型必须使用相同的配方、几何形状、材料、载荷、
+% 和求积法则。  fine (m,n) 集必须包含每个粗对。
 
 coarseFields = dynamicFields(coarse);
 fineFields = dynamicFields(fine);
 if ~isequal(coarseFields, fineFields)
     error("auditNestedRitzModels:fields", ...
-        "Coarse and fine models do not contain the same dynamic fields.");
+        "粗略模型和精细模型不包含相同的动态场。");
 end
 
 modeMap = zeros(coarse.nMode, 1);
@@ -16,7 +16,7 @@ for mode = 1:coarse.nMode
         & fine.basis.n == coarse.basis.n(mode));
     if numel(match) ~= 1
         error("auditNestedRitzModels:notNested", ...
-            "Fine basis does not uniquely contain coarse mode (%d,%d).", ...
+            "高阶基函数并不唯一包含低阶模态（%d，%d）。", ...
             coarse.basis.m(mode), coarse.basis.n(mode));
     end
     modeMap(mode) = match;

@@ -1,4 +1,4 @@
-%TEST_MODAL_REDUCTION Check shifted polynomial force and tangent projection.
+%TEST_MODAL_REDUCTION 检查平移多项式力和切线投影。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -25,8 +25,8 @@ reducedForce = reduced.r0 + reduced.K * x ...
 relativeError = norm(fullProjected - reducedForce) ...
     / max(1.0, norm(fullProjected));
 assert(relativeError < 1.0e-10, ...
-    "Reduced polynomial force mismatch: %.3e", relativeError);
+    "降阶多项式内力不匹配：%.3e", relativeError);
 assert(norm(reduced.M - eye(r), "fro") < 1.0e-10, ...
-    "Reduced modes must be mass normalized.");
+    "简化模态必须进行质量归一化。");
 
-fprintf("test_modal_reduction passed. relative error = %.3e\n", relativeError);
+fprintf("test_modal_reduction 已通过。相对误差=%.3e\n", relativeError);

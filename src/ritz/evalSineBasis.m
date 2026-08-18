@@ -1,6 +1,6 @@
 function val = evalSineBasis(basis, xi1, xi2)
-%EVALSINEBASIS Legacy wrapper for the current enriched cosine Ritz basis.
-% 历史函数名保留以兼容旧代码；当前默认返回 ShellPy enriched cosine 基。
+%EVALSINEBASIS 当前富集余弦Ritz 基函数上的旧包装。
+% 保留历史函数名以兼容旧代码；当前默认返回 ShellPy 富集余弦基。
 % 输出包含：
 %   val.u / val.v / val.w : 三个位移场各自的基函数值和导数；
 %   val.phi,d1,d2,...     : w 场别名，供气动力和压力载荷使用。
@@ -32,10 +32,10 @@ val.d12 = val.w.d12;
 end
 
 function val = evalNavierBasis(basis, xi1, xi2)
-%EVALNAVIERBASIS Field-specific Navier functions for the Azzouz benchmark.
-% u only vanishes at xi1=0,a; v only vanishes at xi2=0,b; w vanishes
-% on all four edges.  All three 2-D shape functions are dimensionless,
-% so their generalized coordinates have a common displacement unit.
+%EVALNAVIERBASIS Azzouz 基准的特定领域Navier 函数。
+% u 仅在 xi1=0,a 时消失； v 仅在 xi2=0,b 时消失； w 消失
+% 在所有四个边缘上。  所有三个二维形函数都是无量纲的，
+% 所以它们的广义坐标有一个共同的位移单位。
 m = basis.m;
 n = basis.n;
 
@@ -56,11 +56,11 @@ val.w = separableField( ...
     sin(kxm * xi1), kxm .* cos(kxm * xi1), -(kxm.^2) .* sin(kxm * xi1), ...
     sin(kyn * xi2), kyn .* cos(kyn * xi2), -(kyn.^2) .* sin(kyn * xi2));
 
-% In FSDT, thetaX accompanies w_,x and thetaY accompanies w_,y.  Use the
-% derivative-compatible Navier families with the SAME positive (m,n)
-% indices as w.  Reusing the in-plane u/v sets is incorrect here because
-% their free-edge zero-wave shift leaves the highest w wave without a
-% shear-compatible rotation and creates a truncation-edge shear mode.
+% 在FSDT中，thetaX伴随w_,x，thetaY伴随w_,y。  使用
+% 与 SAME positive (m,n) 衍生兼容的Navier系列
+% 索引为 w。  此处重复使用面内 u/v 集是不正确的，因为
+% 它们的自由边零波位移留下最高的 w 波而没有
+% 剪切兼容旋转并创建截断边缘剪切模态。
 val.thetaX = separableField( ...
     cos(kxm * xi1), -kxm .* sin(kxm * xi1), -(kxm.^2) .* cos(kxm * xi1), ...
     sin(kyn * xi2), kyn .* cos(kyn * xi2), -(kyn.^2) .* sin(kyn * xi2));
@@ -77,7 +77,7 @@ val.d12 = val.w.d12;
 end
 
 function f = separableField(x0, x1, x2, y0, y1, y2)
-%SEPARABLEFIELD Tensor-product field values and first/second derivatives.
+%SEPARABLEFIELD 张量积场值和一阶/二阶导数。
 f.phi = x0 .* y0;
 f.d1 = x1 .* y0;
 f.d2 = x0 .* y1;
@@ -87,7 +87,7 @@ f.d12 = x1 .* y1;
 end
 
 function f = evalFieldBasis(basis, fieldName, xi1, xi2)
-%EVALFIELDBASIS Tensor-product enriched cosine values for one displacement field.
+%EVALFIELDBASIS 一个位移场的张量积富集余弦值。
 field = basis.field.(fieldName);
 [x0, x1, x2] = evalOneDirection(basis.m, xi1, basis.edges.xi1, field.bc.xi1, field.family);
 [y0, y1, y2] = evalOneDirection(basis.n, xi2, basis.edges.xi2, field.bc.xi2, field.family);
@@ -101,7 +101,7 @@ f.d12 = x1 .* y1;
 end
 
 function [f0, f1, f2] = evalOneDirection(indices, x, edge, bc, family)
-%EVALONEDIRECTION Evaluate 1D C0/C1 enriched cosine functions.
+%EVALONEDIRECTION 计算一维 C0/C1 富集余弦函数。
 n = numel(indices);
 f0 = zeros(n, 1);
 f1 = zeros(n, 1);
@@ -112,13 +112,13 @@ for k = 1:n
     elseif family == "C1"
         [f0(k), f1(k), f2(k)] = enrichedC1(indices(k) - 1, x, edge, bc);
     else
-        error("evalSineBasis:family", "Unknown Ritz family '%s'.", family);
+        error("evalSineBasis:family", "未知Ritz家族“%s”。", family);
     end
 end
 end
 
 function [f0, f1, f2] = enrichedC0(k0, x, edge, bc)
-%ENRICHEDC0 ShellPy _generate_set_C0 for F/S boundary conditions.
+%ENRICHEDC0 ShellPy _generate_set_C0 用于 F/S 边界条件。
 a = edge(1);
 b = edge(2);
 L = b - a;
@@ -135,7 +135,7 @@ if bc(1) == "F"
     end
     cursor = cursor + 1;
 elseif bc(1) ~= "S"
-    error("evalSineBasis:C0BC", "C0 enriched cosine supports only F or S boundaries.");
+    error("evalSineBasis:C0BC", "C0 富集余弦仅支持 F 或 S 边界。");
 end
 
 if bc(2) == "F"
@@ -144,7 +144,7 @@ if bc(2) == "F"
     end
     cursor = cursor + 1;
 elseif bc(2) ~= "S"
-    error("evalSineBasis:C0BC", "C0 enriched cosine supports only F or S boundaries.");
+    error("evalSineBasis:C0BC", "C0 富集余弦仅支持 F 或 S 边界。");
 end
 
 j = 3 + (k0 - cursor);
@@ -157,7 +157,7 @@ f2 = -omega^2 * cos(theta) * scale^2 - FcL2 + sgn * FcR2;
 end
 
 function [f0, f1, f2] = enrichedC1(k0, x, edge, bc)
-%ENRICHEDC1 ShellPy _generate_set_C1 for F/S/FC/C boundary conditions.
+%ENRICHEDC1 ShellPy _generate_set_C1 用于 F/S/FC/C 边界条件。
 a = edge(1);
 b = edge(2);
 L = b - a;
@@ -186,7 +186,7 @@ f2 = -omega^2 * cos(theta) * scale^2 - F(1, 3) + sgn * F(3, 3);
 end
 
 function [hit, f0, f1, f2, cursor] = c1BoundaryTerm(k0, cursor, bc, valueTerm, slopeTerm)
-%C1BOUNDARYTERM Return ShellPy C1 enrichment functions in boundary order.
+%C1BOUNDARYTERM 按边界顺序返回 ShellPy C1 富集函数。
 hit = false;
 f0 = []; f1 = []; f2 = [];
 if bc == "F"
@@ -209,22 +209,22 @@ elseif bc == "FC"
     end
     cursor = cursor + 1;
 elseif bc ~= "C"
-    error("evalSineBasis:C1BC", "C1 enriched cosine supports F, S, FC or C boundaries.");
+    error("evalSineBasis:C1BC", "C1 富集余弦支持 F、S、FC 或 C 边界。");
 end
 end
 
 function polys = c1Polynomials(L)
-%C1POLYNOMIALS Polynomial coefficients in descending powers of eta.
+%C1POLYNOMIALS 多项式系数的 eta 降幂。
 polys = cell(4, 1);
 polys{1} = -conv(conv([3, 1], [5, 7]), [1, -2, 1]) / 16.0;
-% Pinho et al. (2026), Eq. (23): left slope enrichment carries a minus.
+% Pinho 等（2026）式 (23)：左斜率富集带有负号。
 polys{2} = -L * conv(conv([1, 1], [5, 1]), [1, -2, 1]) / 32.0;
 polys{3} = -conv(conv([3, -1], [5, -7]), [1, 2, 1]) / 16.0;
 polys{4} = L * conv(conv([1, -1], [5, -1]), [1, 2, 1]) / 32.0;
 end
 
 function [f0, f1, f2] = polyEvalWithDerivatives(coeff, eta, scale)
-%POLYEVALWITHDERIVATIVES Evaluate p, dp/dx and d2p/dx2.
+%POLYEVALWITHDERIVATIVES 计算 p、dp/dx 和 d2p/dx2。
 f0 = polyval(coeff, eta);
 d1 = polyder(coeff);
 d2 = polyder(d1);
@@ -233,12 +233,12 @@ f2 = polyval(d2, eta) * scale^2;
 end
 
 function [a, b, c] = unpack(v)
-%UNPACK Small helper for returning a [value, first, second] row.
+%UNPACK 返回[值，第一，第二]行的小助手。
 a = v(1); b = v(2); c = v(3);
 end
 
 function val = evalOriginalSineBasis(basis, xi1, xi2)
-%EVALORIGINALSINEBASIS Fallback for legacy saved basis structs.
+%EVALORIGINALSINEBASIS 为旧版已保存基函数结构提供兼容实现。
 kx = basis.m * pi / basis.a;
 ky = basis.n * pi / basis.b;
 

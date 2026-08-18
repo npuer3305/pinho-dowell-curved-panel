@@ -1,14 +1,14 @@
 function profile = makeYangLocalFlowProfileFromCfdTable( ...
         source, aero, referenceHOverA)
-%MAKEYANGLOCALFLOWPROFILEFROMCFDTABLE Import a 2-D CFD surface cut.
+%MAKEYANGLOCALFLOWPROFILEFROMCFDTABLE 导入二维 CFD 曲面截线数据。
 %
-% Required columns:
-%   xi, localMach, localDynamicPressure, localVelocity, deltaPressure
+% 必需列：
+% xi、localMach、localDynamicPressure、localVelocity、deltaPressure
 %
-% xi is x/a.  deltaPressure is the unsigned fluid pressure difference
-% p_l-p_inf; pressureSign is applied later by the structural assembly.
-% Optional columns are flowAngle and mu.  This importer represents the
-% streamwise local-flow cut used by Yang, Zhou and Gu (2014).
+% xi 表示 x/a；deltaPressure 表示有符号流体压差。
+% p_l-p_inf; pressureSign稍后由结构装配应用。
+% 可选列是flowAngle和mu。  该进口商代表
+% Yang、Zhou和Gu（2014）使用的流向局部流切割。
 
 if istable(source)
     data = source;
@@ -20,14 +20,14 @@ required = ["xi","localMach","localDynamicPressure", ...
 for name = required
     if ~ismember(name, string(data.Properties.VariableNames))
         error("makeYangLocalFlowProfileFromCfdTable:column", ...
-            "The CFD table is missing column '%s'.", name);
+            "CFD 表缺少列“%s”。", name);
     end
 end
 validateattributes(referenceHOverA, {'numeric'}, ...
     {'real','finite','scalar','positive'});
 if aero.Mach <= 1.0
     error("makeYangLocalFlowProfileFromCfdTable:mach", ...
-        "The reference flow must be supersonic.");
+        "参考流必须是超音速的。");
 end
 if ~isfield(aero, "dynamicPressure") || isempty(aero.dynamicPressure)
     aero.dynamicPressure = 0.5*aero.rhoInf*aero.UInf^2;
@@ -40,18 +40,18 @@ data = sortrows(data, "xi");
 xi = data.xi(:);
 if any(diff(xi) <= 0.0) || xi(1) > 0.0 || xi(end) < 1.0
     error("makeYangLocalFlowProfileFromCfdTable:xi", ...
-        "xi must be strictly increasing and cover [0,1].");
+        "xi 必须严格递增并覆盖 [0,1]。");
 end
 localMach = data.localMach(:);
 if any(localMach <= 1.0)
     error("makeYangLocalFlowProfileFromCfdTable:localMach", ...
-        "Every local CFD Mach number must exceed one.");
+        "所有局部 CFD 马赫数均必须大于 1。");
 end
 qLocal = data.localDynamicPressure(:);
 velocityLocal = data.localVelocity(:);
 if any(qLocal <= 0.0) || any(velocityLocal <= 0.0)
     error("makeYangLocalFlowProfileFromCfdTable:flow", ...
-        "Local dynamic pressure and velocity must be positive.");
+        "局部动压和速度必须为正。");
 end
 flowAngle = optionalColumn(data, "flowAngle", 0.0);
 mu = optionalColumn(data, "mu", 1.0);
@@ -83,7 +83,7 @@ profile.referenceVelocity = aero.UInf;
 profile.referenceHOverA = referenceHOverA;
 profile.isCfdMeanFlow = true;
 profile.qualification = ...
-    "CFD mean-flow table for Yang-Zhou-Gu local piston theory";
+    "CFD Yang-Zhou-Gu 局部活塞理论的平均流表";
 end
 
 function value = optionalColumn(data, name, defaultValue)

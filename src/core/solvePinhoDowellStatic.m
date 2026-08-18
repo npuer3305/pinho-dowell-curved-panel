@@ -1,5 +1,5 @@
 function result = solvePinhoDowellStatic(model, lambda, initialGuess, options)
-%SOLVEPINHODOWELLSTATIC Newton solve of the aerodynamic static equilibrium.
+%SOLVEPINHODOWELLSTATIC 气动静平衡的牛顿求解。
 
 if nargin < 2 || isempty(lambda)
     lambda = model.cfg.lambda;

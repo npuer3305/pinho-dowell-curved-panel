@@ -1,6 +1,6 @@
 function result = solveStaticEquilibrium(model, q0, options)
-%SOLVESTATICEQUILIBRIUM Newton solution of
-% internalForce(q) + Ka*q = Fstatic.
+%SOLVESTATICEQUILIBRIUM 的牛顿解
+% internalForce(q) + Ka*q = F静态。
 
 if nargin < 2 || isempty(q0)
     q0 = zeros(model.ndof, 1);
@@ -15,7 +15,7 @@ maxLineSearch = readOption(options, "maxLineSearch", 10);
 
 q = q0(:);
 if numel(q) ~= model.ndof
-    error("solveStaticEquilibrium:qSize", "q0 must contain model.ndof entries.");
+    error("solveStaticEquilibrium:qSize", "q0 必须包含 model.ndof 条目。");
 end
 
 forceScale = max(1.0, norm(model.Fstatic));

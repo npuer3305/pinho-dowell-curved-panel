@@ -71,7 +71,7 @@ for alpha = 1:2
     end
 end
 
-% Pinho et al. (2026), Eq. (10), Sanders-Koiter curvature change.
+% Pinho 等（2026）式 (10)：Sanders-Koiter 曲率变化。
 % 注意 K^sigma_alpha 已包含论文附录 A.4 的有符号曲率约定。
 K = geom.curvatureMixed;
 for alpha = 1:2
@@ -113,7 +113,7 @@ end
 end
 
 function ddcu = secondCovariantDerivative(u, du, ddu, dcu, C, dC)
-%SECONDCOVARIANTDERIVATIVE ShellPy displacement_second_covariant_derivatives。
+%SECONDCOVARIANTDERIVATIVE ShellPydisplacement_second_covariant_derivatives。
 ddcu = zeros(3, 2, 2);
 for i = 1:3
     for alpha = 1:2

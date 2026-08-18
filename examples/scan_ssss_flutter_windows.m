@@ -1,6 +1,6 @@
-%% Scan every SSSS flutter window from lambda=0 to 2000
-% Pinho enriched model: 6x4.
-% Dowell-Airy acceptance model: m=1:8, q=1:3.
+%% 扫描从 lambda=0 到 2000 的每个SSSS颤振区间
+% Pinho 富集模型：6x4。
+% Dowell-Airy验收模型：m=1:8，q=1:3。
 
 clear; close all; clc;
 
@@ -35,7 +35,7 @@ for i = 1:numel(HOverH)
     allWindows = [allWindows; oneCase.summary]; %#ok<AGROW>
 
     writetable(allWindows, fullfile(outputDir, "all_flutter_windows.csv"));
-    % Release quadrature caches before constructing the next curved model.
+    % 在构建下一个曲线模型之前释放数值积分缓存。
     clear oneCase;
     if usejava("jvm")
         java.lang.System.gc();
@@ -43,5 +43,5 @@ for i = 1:numel(HOverH)
 end
 
 disp(allWindows);
-fprintf("Window summary: %s\n", ...
+fprintf("窗口概要：%s\n", ...
     fullfile(outputDir, "all_flutter_windows.csv"));

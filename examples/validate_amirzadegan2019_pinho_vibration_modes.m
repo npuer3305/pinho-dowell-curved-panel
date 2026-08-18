@@ -1,18 +1,18 @@
-%% Validate Pinho flutter using dry vibration modes as the final basis
-% The uploaded elastic-boundary study first solves a reference
-% free-vibration problem and then uses the same normalized mode shapes as
-% trial and Galerkin weight functions.  This script applies the analogous
-% construction to the 2-D Pinho shell:
+%% 使用干振动模态作为最终基函数验证Pinho颤振
+% 上传的弹性边界研究首先解决了一个参考
+% 自由振动问题，然后使用相同的归一化振型
+% 试验权重函数和伽辽金权重函数。  该脚本应用类似的
+% 构建二维Pinho壳：
 %
-%   1. assemble a 10x3 enriched parent model;
-%   2. quasi-statically condense u and v at the dry reference state;
-%   3. solve the transverse dry eigenproblem;
-%   4. retain the lowest N mass-normalized vibration modes;
-%   5. project every current structural/aerodynamic tangent onto them.
+% 1. 组装一个10x3富集父模型；
+% 2.在干参考状态下准静态凝聚u和v；
+% 3、解决横向干本征问题；
+% 4.保留最低N个质量归一化振动模态；
+% 5. 将当前的每个结构/空气动力学切线投影到它们上。
 %
-% The full nonlinear static equilibrium remains on the parent Pinho
-% space, so this experiment isolates the dynamic-basis hypothesis without
-% changing the membrane closure or the aerostatic equilibrium.
+% 完全的非线性静态平衡保持在母体上Pinho
+% 空间，因此该算例只考察动力学基函数假设，而不
+% 改变膜闭合或空气静力平衡。
 
 clear; close all; clc;
 
@@ -50,8 +50,8 @@ for caseId = 1:numel(HOverH)
         thicknessIn(caseId), Mach, parentMMax, parentNMax);
     model = buildCurvedPanelModel(cfg);
 
-    % The 2019 calculation used two spanwise-symmetric functions.  Odd
-    % parent n indices span that symmetry class for the C-C Pinho set.
+    % 2019年的计算使用了两个展向对称函数。  奇数
+    % 父 n 个索引跨越 C-C Pinho 集的对称类。
     basisOptions.parentTransverseModeMask = ...
         mod(model.basis.n, 2) == 1;
 
@@ -107,8 +107,8 @@ for caseId = 1:numel(HOverH)
             'stiffnessOffDiagonalError'});
         summary = [summary; one]; %#ok<AGROW>
 
-        fprintf(['H/h=%4.1f, Nmode=%2d: lambda=%9.3f, ', ...
-            'f=%8.3f Hz, dry f1=%8.3f Hz\n'], ...
+        fprintf(['H/h=%4.1f，Nmode=%2d：lambda=%9.3f，', ...
+            'f=%8.3f Hz，干态 f1=%8.3f Hz\n'], ...
             HOverH(caseId), modeCount, lambdaCritical, ...
             flutterFrequencyHz, modalBasis.frequencyHz(1));
         previousLambda = lambdaCritical;
@@ -185,22 +185,22 @@ tiledlayout(1, 2, "TileSpacing", "compact");
 
 nexttile;
 plot(HOverH, lambdaExperiment, "ro-", "LineWidth", 1.5, ...
-    "DisplayName", "Anderson experiment"); hold on;
+    "DisplayName", "Anderson 实验"); hold on;
 plot(HOverH, lambdaPaperFirst, "ks--", "LineWidth", 1.5, ...
-    "DisplayName", "2019 computation");
+    "DisplayName", "2019 论文计算");
 plotModeCounts(summary, "lambdaCritical");
 xlabel("H/h"); ylabel("\lambda_{cr}"); grid on;
-title("Vibration-mode flutter boundary");
+title("振动模态颤振边界");
 legend("Location", "best");
 
 nexttile;
 plot(HOverH, frequencyExperimentHz, "ro-", "LineWidth", 1.5, ...
-    "DisplayName", "Anderson experiment"); hold on;
+    "DisplayName", "Anderson 实验"); hold on;
 plot(HOverH, frequencyPaperHz, "ks--", "LineWidth", 1.5, ...
-    "DisplayName", "2019 computation");
+    "DisplayName", "2019 论文计算");
 plotModeCounts(summary, "flutterFrequencyHz");
-xlabel("H/h"); ylabel("Flutter frequency (Hz)"); grid on;
-title("Vibration-mode flutter frequency");
+xlabel("H/h"); ylabel("颤振频率 (Hz)"); grid on;
+title("振动模态颤振频率");
 legend("Location", "best");
 
 exportgraphics(gcf, fullfile(outputDir, ...
@@ -215,6 +215,6 @@ for countId = 1:numel(counts)
     rows = summary.vibrationModeCount == counts(countId);
     plot(summary.H_over_h(rows), summary.(variableName)(rows), ...
         "o-", "Color", colors(countId, :), "LineWidth", 1.0, ...
-        "DisplayName", sprintf("Pinho dry modes N=%d", counts(countId)));
+        "DisplayName", sprintf("Pinho 干态模态 N=%d", counts(countId)));
 end
 end

@@ -1,4 +1,4 @@
-%% Postprocess the Yang local-piston two-model comparison
+%% 后处理Yang本地活塞两种模型比较
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -18,16 +18,16 @@ for i = 1:height(keys)
         & summary.aerodynamicModel == "yangLocalPiston", :);
     if height(baseline) ~= 1 || height(yang) ~= 1
         error("postprocess_yang_local_piston_comparison:rows", ...
-            "Expected one row per aerodynamic model.");
+            "预计每个空气动力学模型一排。");
     end
     onsetChange = yang.firstOnsetLambda-baseline.firstOnsetLambda;
     onsetChangePercent = 100.0*onsetChange/baseline.firstOnsetLambda;
     if abs(onsetChangePercent) <= 1.0
-        interpretation = "negligible-within-1-percent";
+        interpretation = "差异在 1% 以内，可忽略";
     elseif onsetChange < 0.0
-        interpretation = "Yang-lower-more-conservative";
+        interpretation = "Yang 模型的临界值更低，结果更保守";
     else
-        interpretation = "Yang-higher-for-first-window";
+        interpretation = "Yang 模型给出的第一颤振区间起点更高";
     end
     one = table(keys.H_over_h(i), keys.structuralModel(i), ...
         baseline.firstOnsetLambda, yang.firstOnsetLambda, ...
@@ -58,8 +58,8 @@ for curvature = curvatures
         "local_flow_H_" + curvatureTag(curvature) + ".csv"));
     referencePressure = 2.0*flow.localDynamicPressure( ...
         round(height(flow)/2))/(1.4*2.0^2);
-    % The middle point has the free-stream tangent state for this
-    % symmetric tangent-wedge profile.
+    % 中间点具有自由流切线状态
+    % 对称切楔形轮廓。
     plot(flow.xi, flow.localPressure/referencePressure, ...
         'LineWidth', 1.2, 'DisplayName', "H/h=" + curvature);
 end

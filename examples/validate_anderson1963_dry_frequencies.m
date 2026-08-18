@@ -1,9 +1,9 @@
-%% Pinho dry-frequency check against Anderson's curved-panel bench tests
-% Source: Anderson (1963), Table III.  The experimental sketches identify
-% nodal patterns, but a direct MAC comparison is impossible because no
-% measured mode-shape ordinates are published.  This script therefore
-% compares the frequencies in ascending order and labels that limitation
-% explicitly in the output.
+%% Pinho与Anderson的曲板台架测试进行干频检查
+% 资料来源：Anderson（1963），表III。  实验草图确定
+% 节点模态，但直接比较MAC是不可能的，因为没有
+% 测量的模态振型坐标已发布。  因此这个脚本
+% 按升序比较频率并标记该限制
+% 明确地在输出中。
 
 clear; close all; clc;
 
@@ -18,7 +18,7 @@ measured = { ...
     [49.2, 76.8, 86.2, 88.4, 116, 121, 127, 130, 155], ...
     [85, 96, 136, 148, 152, 157, 196, 202, 210], ...
     [113, 115, 172, 182, 208, 209, 232, 240, 257]};
-geometryNames = ["paper-parabolic"; "experiment-circular"];
+geometryNames = ["论文抛物线几何"; "实验圆弧几何"];
 
 comparison = table();
 for geometryId = 1:numel(geometryNames)
@@ -47,7 +47,7 @@ for geometryId = 1:numel(geometryNames)
         geometry = repmat(geometryNames(geometryId), count, 1);
         HColumn = repmat(HOverH(caseId), count, 1);
         matchMethod = repmat( ...
-            "ascending-frequency only; published mode ordinates unavailable", ...
+            "仅升频；发布模态坐标不可用", ...
             count, 1);
         one = table(geometry, HColumn, modeOrder, measuredHz, ...
             pinhoHz, errorPercent, matchMethod, ...
@@ -56,7 +56,7 @@ for geometryId = 1:numel(geometryNames)
             'matchMethod'});
         comparison = [comparison; one]; %#ok<AGROW>
 
-        fprintf("%-19s H/h=%4.1f: first four dry frequencies [Hz]\n", ...
+        fprintf("%-19s H/h=%4.1f: 前四个干态频率 [Hz]\n", ...
             geometryNames(geometryId), HOverH(caseId));
         disp([measuredHz(1:min(4,count)), pinhoHz(1:min(4,count))]);
     end
@@ -91,7 +91,7 @@ cfg.structural.zeta = 0.0;
 
 if HOverH == 0.0
     cfg.surface.kind = "flat";
-elseif geometryName == "paper-parabolic"
+elseif geometryName == "论文抛物线几何"
     cfg.surface.kind = "parabolic";
     cfg.surface.Hx = -HOverH*cfg.material.h;
     cfg.surface.Hy = 0.0;
@@ -99,8 +99,8 @@ elseif geometryName == "paper-parabolic"
 else
     cfg.surface.kind = "cylindrical";
     cfg.surface.axis = "xi1";
-    % A negative radius gives the same signed curvature as the
-    % centre-zero parabolic carrier used for the paper's positive rise.
+    % 负半径给出与曲率相同的符号
+    % 用于论文正向矢高定义所用的中心为零抛物线几何。
     cfg.surface.radius = -radiusIn*inch;
 end
 end

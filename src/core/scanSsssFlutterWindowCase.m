@@ -1,7 +1,7 @@
 function result = scanSsssFlutterWindowCase(HOverH, outputDir, options)
-%SCANSSSSFLUTTERWINDOWCASE Scan one curvature with both formulations.
-% Keeping one curvature per MATLAB process avoids retaining several large
-% quadrature caches when a complete H/h sweep is run.
+%SCANSSSSFLUTTERWINDOWCASE 使用两种公式扫描一个曲率。
+% 每个MATLAB过程保持一个曲率可以避免保留几个大的曲率
+% 运行完整的 H/h 扫描时数值积分缓存。
 
 if nargin < 2
     outputDir = "";

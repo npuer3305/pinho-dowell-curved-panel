@@ -1,18 +1,18 @@
-%% Compare Pinho trigonometric bases with the Dowell-Airy SSSS model
-% This is a controlled basis experiment.  Geometry, material, quadrature,
-% aerodynamic damping, transverse-only inertia and lambda search settings
-% are identical for all Pinho runs.  Only cfg.ritz.basis changes:
+%% 将Pinho三角底与Dowell-Airy SSSS模型进行比较
+% 这是一个受控的基函数对比算例。几何、材料、数值积分、
+% 气动动力、仅横向惯性和 lambda 搜索设置
+% 所有 Pinho 运行都是相同的。  仅 cfg.ritz.basis 发生变化：
 %
-%   enrichedCosine : Pinho/ShellPy C0-C1 enriched basis;
-%   navier         : u=sin*cos, v=cos*sin, w=sin*sin.  This preserves the
-%                    sliding in-plane SSSS constraints;
-%   sine           : u=v=w=sin*sin.  This additionally restrains both
-%                    in-plane displacement components on all four edges.
+% enrichedCosine : Pinho/ShellPy C0-C1 富集基函数；
+% 纳维：u=sin*cos，v=cos*sin，w=sin*sin。  这保留了
+% 滑动面内SSSS约束；
+% 正弦：u=v=w=sin*sin。  这还限制了两者
+% 所有四个边上的面内位移分量。
 %
-% The last choice is therefore a diagnostic, not merely a change of the
-% transverse basis.  Dowell-Airy eliminates u and v analytically, so exact
-% agreement away from the flat limit is not expected from a basis change
-% alone.
+% 因此，最后的选择是一种诊断，而不仅仅是改变
+% 横向基函数。  Dowell-Airy 解析地消除了 u 和 v，非常精确
+% 预计基差变化不会导致协议偏离统一限制
+% 独自一人。
 
 clear; close all; clc;
 
@@ -25,8 +25,8 @@ nMax = 4;
 basisKinds = ["enrichedCosine"; "navier"; "sine"];
 basisDescriptions = [
     "Pinho enriched C0-C1";
-    "field-compatible sliding SSSS trigonometric";
-    "all-fields sine, in-plane immovable on every edge"
+    "场相容滑动 SSSS 三角函数";
+    "全场正弦，面内每条边不可移动"
 ];
 
 search.lambdaMin = 0.0;
@@ -36,8 +36,8 @@ search.tolerance = 1.0;
 search.maxBisections = 10;
 search.stabilityTolerance = 1.0e-7;
 search.staticTolerance = 1.0e-8;
-% Dowell neglects in-plane inertia.  Use the same assumption so that the
-% comparison changes the spatial basis rather than the inertia model.
+% Dowell忽略面内惯性。  使用相同的假设，使得
+% 比较仅改变空间基函数，不改变惯性模型。
 search.inplaneInertia = "neglect";
 
 outputDir = fullfile(projectRoot, "results", ...
@@ -90,7 +90,7 @@ for i = 1:nH
         massCondition(i, j) = cond(model.M);
         dominantM(i, j) = critical.dominantWM;
         dominantN(i, j) = critical.dominantWN;
-        fprintf("%-16s lambda_cr=%9.4f, w-mode=(%g,%g), cond(M)=%.3e\n", ...
+        fprintf("%-16s lambda_cr=%9.4f, w 模态=(%g,%g), cond(M)=%.3e\n", ...
             basisKinds(j), lambdaPinho(i, j), ...
             dominantM(i, j), dominantN(i, j), massCondition(i, j));
     end
@@ -130,4 +130,4 @@ writetable(rows, fullfile(outputDir, ...
     "critical_lambda_comparison.csv"));
 disp(rows(:, {'H_over_h','basis','lambdaPinho', ...
     'lambdaDowellFirst','differencePercent','dominantWM','dominantWN'}));
-fprintf("Comparison written to %s\n", outputDir);
+fprintf("比较结果已写入：%s\n", outputDir);

@@ -1,4 +1,4 @@
-%TEST_AEROSTATIC_BRANCH_TRACKING Exercise positive-frequency MAC tracking.
+%TEST_AEROSTATIC_BRANCH_TRACKING 进行正频MAC 跟踪。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -24,5 +24,5 @@ for i = 1:3
     assert(issorted(result.branchScan.frequencyHz(rows)) || i > 1);
 end
 
-fprintf("test_aerostatic_branch_tracking passed. branches = %d\n", ...
+fprintf("test_aerostatic_branch_tracking 已通过。分支=%d\n", ...
     options.trackModeCount);

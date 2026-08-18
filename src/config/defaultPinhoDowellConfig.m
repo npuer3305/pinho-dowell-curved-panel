@@ -1,9 +1,8 @@
 function cfg = defaultPinhoDowellConfig()
-%DEFAULTPINHODOWELLCONFIG Nondimensional thin-panel Ritz benchmark.
-% The structural discretisation follows Pinho et al. (2026), Eqs. (9)-(20)
-% and (47)-(55), specialised to a simply-supported shallow panel.  The
-% nonlinear compatibility and piston-aerodynamic extensions are those
-% required for the Dowell curved-panel benchmark.
+%DEFAULTPINHODOWELLCONFIG 无量纲薄曲板 Ritz 基准配置。
+% 结构离散遵循 Pinho 等（2026）的式 (9)–(20) 和式 (47)–(55)，
+% 并针对简支浅曲板加入 Dowell 基准所需的非线性相容关系与
+% 活塞气动力扩展。
 
 cfg.nu = 0.30;
 cfg.streamwiseModes = 6;
@@ -20,8 +19,8 @@ cfg.structuralDamping = 0.0;
 cfg.aero.model = "curvatureModified";
 cfg.aero.localFlow = [];
 cfg.aero.pressureSign = -1.0;
-% "response" preserves the scalar contraction order of the single-q
-% response benchmark; "critical" uses the multi-q tensor assembly.
+% "response" 保留单一 q 模态响应基准的标量缩并顺序；
+% "critical" 使用适合多 q 模态的张量装配顺序。
 cfg.acceptanceArithmetic = "response";
 
 cfg.time.dtau = 1.0e-3;

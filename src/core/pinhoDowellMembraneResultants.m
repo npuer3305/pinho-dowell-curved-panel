@@ -1,5 +1,5 @@
 function [Rx, Ry, dRx, dRy] = pinhoDowellMembraneResultants(model, A)
-%PINHODOWELLMEMBRANERESULTANTS Average nondimensional membrane forces.
+%PINHODOWELLMEMBRANERESULTANTS 平均无量纲膜力。
 
 A = A(:);
 mem = model.coefficient.membrane;

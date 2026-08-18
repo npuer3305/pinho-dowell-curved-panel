@@ -1,10 +1,10 @@
 function result = assessPinhoFlutterOrderConvergence(baseCfg, orders, options)
-%ASSESSPINHOFLUTTERORDERCONVERGENCE Audit flutter across nested Ritz orders.
-% orders is an n-by-2 array [mMax,nMax].  All models use one common
-% quadrature rule so that a matrix-level nesting check is meaningful.
-% A critical pressure is marked trusted only after the requested number
-% of consecutive order increments satisfy BOTH pressure and frequency
-% tolerances.
+%ASSESSPINHOFLUTTERORDERCONVERGENCE 审核嵌套Ritz 阶次。
+% orders 是 n×2 数组 [mMax,nMax]。所有阶次均使用统一的
+% 求积规则使得矩阵级嵌套检查有意义。
+% 仅在请求的数字之后才将临界压力标记为可信
+% 连续阶次增量满足BOTH压力和频率
+% 公差。
 
 if nargin < 3
     options = struct();
@@ -13,12 +13,12 @@ validateattributes(orders, {'numeric'}, ...
     {'2d', 'real', 'finite', 'integer', 'positive'});
 if size(orders, 2) ~= 2 || size(orders, 1) < 2
     error("assessPinhoFlutterOrderConvergence:orders", ...
-        "orders must contain at least two [mMax,nMax] rows.");
+        "阶次数组至少应包含两行 [mMax,nMax]。");
 end
 if any(diff(orders(:, 1)) < 0) || any(diff(orders(:, 2)) < 0) ...
         || any(all(diff(orders, 1, 1) == 0, 2))
     error("assessPinhoFlutterOrderConvergence:notNested", ...
-        "Ritz orders must increase monotonically and change on every row.");
+        "Ritz 阶次必须单调增加并在每一行发生变化。");
 end
 
 formulation = lower(string(readOption(options, ...
@@ -46,15 +46,15 @@ validateattributes(requiredConsecutive, {'numeric'}, ...
     {'real', 'finite', 'scalar', 'integer', 'positive'});
 if requiredConsecutive > size(orders, 1)-1
     error("assessPinhoFlutterOrderConvergence:requiredConsecutive", ...
-        "requiredConsecutive cannot exceed the number of order increments.");
+        "requiredConsecutive 不能超过阶次增量数。");
 end
 if ~ismember(formulation, ["threefield", "fsdt"])
     error("assessPinhoFlutterOrderConvergence:formulation", ...
-        "formulation must be 'threeField' or 'FSDT'.");
+        "formulation 必须取 'threeField' 或 'FSDT'。");
 end
 if ~ismember(analysisKind, ["auto", "undeformed", "continued"])
     error("assessPinhoFlutterOrderConvergence:analysis", ...
-        "analysis must be 'auto', 'undeformed', or 'continued'.");
+        "analysis 必须取 'auto'、'undeformed' 或 'continued'。");
 end
 
 commonNx = readOption(options, "quadratureNx", ...

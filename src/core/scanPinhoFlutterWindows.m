@@ -1,11 +1,11 @@
 function result = scanPinhoFlutterWindows(referenceModel, options)
-%SCANPINHOFLUTTERWINDOWS Find every sampled stability window in lambda.
-% The nonlinear static equilibrium is continued monotonically from
-% lambdaMin to lambdaMax.  Every change in the sign of
-% max(real(eigenvalue))-stabilityTolerance is refined by bisection.
+%SCANPINHOFLUTTERWINDOWS 找出 lambda 中每个采样的稳定性窗口。
+% 非线性静态平衡单调地继续从
+% lambdaMin至lambdaMax。  每一个标志的变化
+% max(real(特征值))-stabilityTolerance通过二分细化。
 %
-% A window narrower than scanStep can be missed if both of its sampled end
-% points are stable.  Reduce scanStep when narrow islands are suspected.
+% 如果其采样端都小于scanStep，则可能会错过比scanStep窄的窗口
+% 积分稳定。  当怀疑岛屿狭窄时，减少scanStep。
 
 if nargin < 2
     options = struct();
@@ -41,7 +41,7 @@ validateattributes(branchPredictionCap, {'numeric'}, ...
     {'real', 'finite', 'scalar', 'positive'});
 if branchMacWeight+branchPredictionWeight <= 0.0
     error("scanPinhoFlutterWindows:branchWeights", ...
-        "At least one branch-tracking weight must be positive.");
+        "至少一个分支跟踪权重必须为正。");
 end
 
 staticOptions.maxIterations = readOption(options, ...
@@ -104,7 +104,7 @@ for i = 1:nPoint
     end
     if ~staticResult.converged
         error("scanPinhoFlutterWindows:static", ...
-            "Static continuation failed at lambda=%.9g.", lambdaGrid(i));
+            "静态续接在 lambda=%.9g 处失败。", lambdaGrid(i));
     end
 
     stability = pinhoFlutterLinearStability( ...
@@ -132,7 +132,7 @@ for i = 1:nPoint
                 branchPredictionWeight, branchPredictionCap);
     end
     if verbose && (i == 1 || i == nPoint || mod(i-1, progressEvery) == 0)
-        fprintf("Pinho window scan: lambda=%8.3f, growth=%+.6e, unstable=%d (%d/%d)\n", ...
+        fprintf("Pinho 颤振区间扫描：lambda=%8.3f，增长率=%+.6e，不稳定=%d（%d/%d）\n", ...
             lambdaGrid(i), growth(i), growth(i) > stabilityTolerance, i, nPoint);
     end
 end
@@ -185,8 +185,8 @@ result.branchScan = buildBranchScan( ...
     stabilityTolerance);
 
     function crossing = refineTransition(low, qLow, lowState, high)
-        % Ascending continuation always starts from the lower-lambda
-        % equilibrium.
+        % 升序延续总是从较低的 lambda 开始
+        % 平衡。
         for iteration = 1:maxBisections
             if high-low <= boundaryTolerance
                 break;
@@ -196,7 +196,7 @@ result.branchScan = buildBranchScan( ...
             midStatic = solveStaticEquilibrium(midModel, qLow, staticOptions);
             if ~midStatic.converged
                 error("scanPinhoFlutterWindows:transitionStatic", ...
-                    "Static solve failed while refining lambda=%.9g.", mid);
+                    "细化 lambda=%.9g 时静态求解失败。", mid);
             end
             midStability = pinhoFlutterLinearStability( ...
                 midModel, midStatic.q, stabilityOptions);
@@ -215,19 +215,19 @@ end
 function [trackedEigenvalues, trackedMac, trackedCost, tracker] = ...
     trackAerostaticBranches(stability, tracker, branchCount, lambda, ...
         macWeight, predictionWeight, predictionCap)
-%TRACKAEROSTATICBRANCHES Follow positive-frequency roots globally.
-% A transverse-only MAC is ambiguous for FSDT: a high-frequency shear
-% root and a bending root can share almost the same w surface while their
-% rotations are entirely different.  The reduced dynamic mass metric
-% distinguishes those roots and remains valid after u/v condensation.
-% A Hungarian assignment combines this kinetic MAC with a two-point
-% complex-eigenvalue predictor, avoiding the branch collisions caused by
-% pairwise greedy matching near a modal veering or coalescence.
+%TRACKAEROSTATICBRANCHES 遵循全球正频率根。
+% 仅横向的MAC对于FSDT是不明确的：高频剪切
+% 根部和弯曲根部可以共享几乎相同的 w 表面，而它们的
+% 旋转完全不同。  减少的动态质量度量
+% 区分这些根并在 u/v 凝结后仍然有效。
+% 匈牙利作业将这种动力学MAC与两点结合起来
+% 复特征值预测器，避免了由
+% 模态转向或合并附近的成对贪婪匹配。
 eigenvalues = stability.eigenvalues;
 candidateIds = find(imag(eigenvalues) > 1.0e-8 & isfinite(eigenvalues));
 if numel(candidateIds) < branchCount
     error("scanPinhoFlutterWindows:trackModeCount", ...
-        "Requested %d branches but only %d positive-frequency roots exist.", ...
+        "请求%d分支，但仅存在%d正频率根。", ...
         branchCount, numel(candidateIds));
 end
 

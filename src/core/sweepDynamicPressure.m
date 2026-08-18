@@ -1,5 +1,5 @@
 function sweep = sweepDynamicPressure(cfg, qGrid)
-%SWEEPDYNAMICPRESSURE Rebuild models and track max real linear eigenvalue.
+%SWEEPDYNAMICPRESSURE 重建模型并跟踪最大实线性特征值。
 % 对一组物理动压逐点重建气动力矩阵，并记录线性化状态矩阵最大实部。
 % 扫描时用显式 rhoInf 与 soundSpeed 更新 Mach 与 UInf。
 qGrid = qGrid(:);

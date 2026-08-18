@@ -1,21 +1,21 @@
 function [assignment, totalCost] = minimumCostModeAssignment(cost)
-%MINIMUMCOSTMODEASSIGNMENT Globally assign rows to distinct columns.
-% Uses the rectangular Hungarian shortest-augmenting-path algorithm.
-% Each row is assigned exactly once; unused columns are permitted.
+%MINIMUMCOSTMODEASSIGNMENT 将行全局分配给不同的列。
+% 使用矩形匈牙利最短增广路径算法。
+% 每行只分配一次；允许未使用的列。
 
 validateattributes(cost, {'numeric'}, {'2d', 'real', 'nonempty'});
 [nRow, nColumn] = size(cost);
 if nRow > nColumn
     error("minimumCostModeAssignment:shape", ...
-        "The number of candidate columns must be at least the row count.");
+        "候选列的数量必须至少等于行数。");
 end
 if any(~isfinite(cost), "all")
     error("minimumCostModeAssignment:finite", ...
-        "Assignment costs must be finite.");
+        "分配成本必须是有限的。");
 end
 
-% Column one is the algorithmic dummy column.  p(j) is the row currently
-% matched to augmented column j; way stores the augmenting predecessor.
+% 第一列是算法虚拟列。  p(j) 是当前行
+% 与增广列 j 匹配； way 存储增广前驱。
 u = zeros(nRow, 1);
 v = zeros(nColumn+1, 1);
 p = zeros(nColumn+1, 1);
@@ -49,7 +49,7 @@ for row = 1:nRow
 
         if ~isfinite(delta) || nextColumn == 0
             error("minimumCostModeAssignment:noAssignment", ...
-                "No finite complete row assignment exists.");
+                "不存在有限的完整行分配。");
         end
         for column = 1:nColumn+1
             if used(column)
@@ -86,7 +86,7 @@ for column = 2:nColumn+1
 end
 if any(assignment == 0)
     error("minimumCostModeAssignment:incomplete", ...
-        "The assignment algorithm returned an incomplete matching.");
+        "分配算法返回不完全匹配。");
 end
 linearIds = sub2ind(size(cost), (1:nRow).', assignment);
 totalCost = sum(cost(linearIds));

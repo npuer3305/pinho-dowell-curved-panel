@@ -1,12 +1,12 @@
-%% Validate the Pinho model against Amirzadegan and Dowell (2019)
-% Correlation of Experimental and Computational Results for Flutter of
-% Streamwise Curved Plate, AIAA Journal 57(8), 3556-3561.
+%% 根据Amirzadegan和Dowell验证Pinho模型（2019）
+% 颤振实验与计算结果的相关性
+% 流向曲板，AIAA Journal 57(8), 3556-3561.
 %
-% The paper used 6 streamwise by 2 symmetric spanwise clamped transverse
-% modes.  A 6x3 Pinho enriched set contains two symmetric spanwise
-% functions (indices 1 and 3) and one antisymmetric function (index 2).
-% Results are therefore reported both with all perturbations and with the
-% paper-matched symmetric transverse subspace.
+% 本文采用6流向2对称展向夹紧横向
+% 模态。  一个 6x3 Pinho 富集集合包含两个对称展向
+% functions（索引1和3）和一个反对称function（索引2）。
+% 因此，报告的结果包括所有扰动和
+% 论文匹配对称横向子空间。
 
 clear; close all; clc;
 
@@ -18,16 +18,16 @@ massRatio = [0.40; 0.13; 0.13; 0.11];
 thicknessIn = [0.0082; 0.0076; 0.0082; 0.0077];
 Mach = 2.81;
 
-% Anderson's exact zero-pressure-difference flutter data are in his
-% Table V as A/pi^4.  Amirzadegan and Dowell use the same lambda=A, so
-% these experimental values do not need to be read from a plot.
+% Anderson准确的零压差颤振数据在他的
+% 表 V 为 A/pi^4。  Amirzadegan和Dowell使用相同的lambda=A，所以
+% 这些实验值不需要从图中读取。
 andersonAOverPi4 = [16.50; 6.81; 5.73; 5.76];
 lambdaExperiment = pi^4*andersonAOverPi4;
 
-% The computational curves are not tabulated in the 2019 paper and are
-% digitized approximately from Figs. 9 and 10.  At H/h about 8 the text
-% additionally states that the first window is lambda=350--410 and the
-% second window starts at lambda=860.
+% 2019年的论文中没有列出计算曲线，而是
+% 大约从图1和图2数字化。 9 和 10. 上午 8 点左右，文本
+% 另外还指出第一个窗口是 lambda=350--410 并且
+% 第二个窗口从 lambda=860 开始。
 lambdaPaperFirst = [893; 350; 670; 590];
 lambdaPaperSecond = [NaN; 860; NaN; NaN];
 frequencyExperimentHz = [84; 109; 82; 105];
@@ -35,8 +35,8 @@ frequencyPaperHz = [64.3; 107.3; 77.7; 89.8];
 
 variants = table( ...
     ["Pinho-fullGL-all"; ...
-     "Pinho-fullGL-paper-symmetry"; ...
-     "Pinho-MvK-paper-symmetry"], ...
+     "Pinho-fullGL-论文对称约束"; ...
+     "Pinho-MvK-论文对称约束"], ...
     ["fullGreenLagrange"; ...
      "fullGreenLagrange"; ...
      "marguerreVonKarman"], ...
@@ -109,7 +109,7 @@ for variantId = 1:height(variants)
 
         modelName = string(variant.name);
         boundary = "CCCC";
-        modeOrder = "6x3 enriched; 6x2 symmetric w when filtered";
+        modeOrder = "6x3 富集基；筛选后保留 6x2 对称 w 模态";
         windowCount = height(scan.windows);
         errorExperimentPercent = percentError( ...
             lambdaFirst, lambdaExperiment(caseId));
@@ -156,7 +156,7 @@ for variantId = 1:height(variants)
             allWindows = [allWindows; prefix, scan.windows]; %#ok<AGROW>
         end
 
-        fprintf(['%-31s H/h=%4.1f: first=%8.3f, second=%8.3f, ', ...
+        fprintf(['%-31s H/h=%4.1f: 第一=%8.3f, 第二=%8.3f,', ...
             'f=%7.2f Hz, windows=%d\n'], modelName, HOverH(caseId), ...
             lambdaFirst, lambdaSecond, frequencyModelHz, windowCount);
     end
@@ -177,7 +177,7 @@ disp(summary(:, {'model','H_over_h','lambdaExperiment', ...
     'lambdaPaperFirst','lambdaPaperSecond','lambdaPinhoFirst', ...
     'lambdaPinhoSecond','frequencyExperimentHz','frequencyPaperHz', ...
     'frequencyPinhoHz','dominantWM','dominantWN'}));
-fprintf("Validation results written to %s\n", outputDir);
+fprintf("验证结果已写入：%s\n", outputDir);
 
 function cfg = andersonConfig(HOverH, massRatio, thicknessIn, Mach)
 inch = 0.0254;
@@ -185,11 +185,11 @@ cfg = pinhoFlutterPanelConfig("CCCC", HOverH, 100.0, 6, 3);
 cfg.domain.a = 9.0*inch;
 cfg.domain.b = cfg.domain.a;
 cfg.material.h = thicknessIn*inch;
-% Representative half-hard cartridge/spring-brass values.  Anderson
-% specifies the alloy family but does not tabulate a coupon E or density.
-% Lambda is independent of these carrier values; dimensional frequency
-% is not and must therefore be interpreted together with the dry-mode
-% and cavity checks.
+% 代表性的半硬墨盒/弹簧黄铜值。  Anderson
+% 指定合金系列，但未列出优惠券 E 或密度。
+% Lambda 与这些载波值无关；维度频率
+% 不是，因此必须与干模态一起解释
+% 和空腔检查。
 cfg.material.E = 103.4e9;
 cfg.material.nu = 0.33;
 cfg.material.rho = 8530.0;
@@ -227,7 +227,7 @@ staticResult = solveStaticEquilibrium( ...
     model, scan.qHistory(:, nearest), staticOptions);
 if ~staticResult.converged
     error("validate_amirzadegan2019_pinho:frequencyStatic", ...
-        "Static solve failed at lambda=%.9g.", lambdaProbe);
+        "静态求解在 lambda=%.9g 处失败。", lambdaProbe);
 end
 stabilityOptions.inplaneInertia = options.inplaneInertia;
 stabilityOptions.stabilityTolerance = options.stabilityTolerance;
@@ -255,7 +255,7 @@ function writePaperData(outputDir, HOverH, lambdaExperiment, ...
         lambdaPaperFirst, lambdaPaperSecond, ...
         frequencyExperimentHz, frequencyPaperHz)
 source = repmat( ...
-    "2019 paper: computed curves digitized approximately from Figs. 9-10", ...
+    "2019 年论文：根据图 1 和 2 近似数字化的计算曲线。 9-10", ...
     numel(HOverH), 1);
 paper = table(HOverH, lambdaExperiment, lambdaPaperFirst, ...
     lambdaPaperSecond, frequencyExperimentHz, frequencyPaperHz, source);
@@ -264,14 +264,14 @@ end
 
 function writeAndersonParameters(outputDir, HOverH, thicknessIn, ...
         AOverPi4, lambdaExperiment, frequencyExperimentHz)
-% Anderson (1963), Table V, rows with DeltaP=0.
+% Anderson (1963)，表 V，DeltaP=0 的行。
 riseOverLength = [0.0; 0.007; 0.013; 0.020];
 radiusIn = [Inf; 160.75; 86.60; 56.34];
 cavityVolumeIn3 = [40.5; 45.6; 49.5; 55.0];
 totalPressureCmHg = [60.5; 19.5; 21.0; 17.5];
 staticPressurePsi = [0.4225; 0.137; 0.147; 0.123];
 temperatureRankine = [207; 205; 208; 210];
-source = repmat("Anderson (1963), Table V, DeltaP=0", ...
+source = repmat("Anderson（1963）表 V，DeltaP=0", ...
     numel(HOverH), 1);
 parameters = table(HOverH, thicknessIn, riseOverLength, radiusIn, ...
     cavityVolumeIn3, totalPressureCmHg, staticPressurePsi, ...
@@ -289,36 +289,36 @@ tiledlayout(1, 2, "TileSpacing", "compact");
 
 nexttile;
 plot(HOverH, lambdaExperiment, "ro-", "LineWidth", 1.5, ...
-    "DisplayName", "Anderson experiment"); hold on;
+    "DisplayName", "Anderson 实验"); hold on;
 plot(HOverH, lambdaPaperFirst, "ks--", "LineWidth", 1.5, ...
-    "DisplayName", "Paper first branch");
+    "DisplayName", "论文第一分支");
 validSecond = isfinite(lambdaPaperSecond);
 plot(HOverH(validSecond), lambdaPaperSecond(validSecond), ...
     "kd", "LineWidth", 1.5, "MarkerSize", 7, ...
-    "DisplayName", "Paper second branch");
+    "DisplayName", "论文第二分支");
 plotVariant(summary, "Pinho-fullGL-all", "b^-");
-plotVariant(summary, "Pinho-fullGL-paper-symmetry", "mv-");
-plotVariant(summary, "Pinho-MvK-paper-symmetry", "g>-");
+plotVariant(summary, "Pinho-fullGL-论文对称约束", "mv-");
+plotVariant(summary, "Pinho-MvK-论文对称约束", "g>-");
 xlabel("H/h"); ylabel("\lambda_{cr}"); grid on;
-title("Flutter boundary");
+title("颤振边界");
 legend("Location", "best");
 
 nexttile;
 plot(HOverH, frequencyExperimentHz, "ro-", "LineWidth", 1.5, ...
-    "DisplayName", "Anderson experiment"); hold on;
+    "DisplayName", "Anderson 实验"); hold on;
 plot(HOverH, frequencyPaperHz, "ks--", "LineWidth", 1.5, ...
-    "DisplayName", "Paper computation");
+    "DisplayName", "论文计算");
 names = ["Pinho-fullGL-all", ...
-    "Pinho-fullGL-paper-symmetry", ...
-    "Pinho-MvK-paper-symmetry"];
+    "Pinho-fullGL-论文对称约束", ...
+    "Pinho-MvK-论文对称约束"];
 styles = ["b^-", "mv-", "g>-"];
 for k = 1:numel(names)
     rows = summary.model == names(k);
     plot(summary.H_over_h(rows), summary.frequencyPinhoHz(rows), ...
         styles(k), "LineWidth", 1.2, "DisplayName", names(k));
 end
-xlabel("H/h"); ylabel("Flutter frequency (Hz)"); grid on;
-title("Frequency at first onset");
+xlabel("H/h"); ylabel("颤振频率 (Hz)"); grid on;
+title("首次失稳频率");
 legend("Location", "best");
 
 exportgraphics(gcf, fullfile(outputDir, ...

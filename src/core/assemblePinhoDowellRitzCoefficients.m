@@ -1,8 +1,8 @@
 function coefficient = assemblePinhoDowellRitzCoefficients(model)
-%ASSEMBLEPINHODOWELLRITZCOEFFICIENTS Analytic Ritz/Galerkin tensors.
-% The Airy stress function is solved spectrally.  Its curvature-linear
-% branch generates the linear-curvature matrix and part of X; its four
-% cosine product branches generate the remainder of X and the cubic Z.
+%ASSEMBLEPINHODOWELLRITZCOEFFICIENTS解析Ritz/伽辽金张量。
+% Airy 应力函数通过光谱求解。  其曲率线性
+% 分支生成线性曲率矩阵和 X 的一部分；它的四个
+% 余弦积分支生成 X 的二次项和三次项 Z。
 
 cfg = model.cfg;
 N = model.modeCount;
@@ -33,7 +33,7 @@ for i = 1:N
     linearCurvature(i, i) = -scale*curvatureMix^2/denominator;
 end
 
-% Product of the curvature-linear Airy branch and a displacement branch.
+% 曲率线性Airy分支和位移分支的乘积。
 for target = 1:N
     mt = modeM(target);
     qt = modeQ(target);
@@ -56,7 +56,7 @@ for target = 1:N
     end
 end
 
-% Four cosine branches of the nonlinear Airy particular solution.
+% 非线性 Airy 特解的四个余弦分支。
 for i = 1:N
     mi = modeM(i);
     qi = modeQ(i);
@@ -97,8 +97,8 @@ for i = 1:N
     end
 end
 
-% X and Z are stored as the positive coefficients following the explicit
-% minus signs in the nondimensional modal equation.
+% X 和 Z 被存储为遵循显式的正系数
+% 无量纲模态方程中的负号。
 X = -0.5*(X + permute(X, [1, 3, 2]));
 Z = -0.5*(Z + permute(Z, [1, 3, 2, 4]));
 end
@@ -125,7 +125,7 @@ if isfield(cfg, "aero") && isfield(cfg.aero, "model") ...
         yang.profileQualification;
 else
     coefficient.aeroProfileQualification = ...
-        "Dowell curvature-modified first-order piston";
+        "Dowell曲率修正一阶活塞";
 end
 coefficient.pressure = 4*cfg.staticPressure ...
     * sineIntegral(modeM).*sineIntegral(modeQ);
@@ -134,8 +134,8 @@ end
 
 function [linearCurvature, X, Z, airyAmplitude] = ...
         assembleSingleQResponseOrder(cfg, modeM, span, scale)
-% Preserve the scalar operation order used by the single-q response
-% benchmark.  This changes only round-off, not the Ritz formulation.
+% 保留单 q 响应使用的标量运算顺序
+% 基准。  这仅改变舍入，而不改变Ritz公式。
 N = numel(modeM);
 aspect = cfg.aspectAB;
 linearCurvature = zeros(N);

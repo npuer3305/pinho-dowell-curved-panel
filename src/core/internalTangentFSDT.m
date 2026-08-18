@@ -1,5 +1,5 @@
 function Kt = internalTangentFSDT(model, q)
-%INTERNALTANGENTFSDT Consistent five-parameter FSDT tangent.
+%INTERNALTANGENTFSDT 一致的五参数FSDT 正切。
 q = q(:);
 Kt = zeros(model.ndof);
 for iq = 1:numel(model.qp)

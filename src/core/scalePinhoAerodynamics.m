@@ -1,8 +1,8 @@
 function scaled = scalePinhoAerodynamics(referenceModel, lambda)
-%SCALEPINHOAERODYNAMICS Rescale a Pinho panel model to a new lambda.
-% Piston-theory slope stiffness and initial-curvature load scale with
-% lambda.  The prescribed nondimensional aerodynamic damping
-% g_a=sqrt(lambda*Ca) scales with sqrt(lambda).
+%SCALEPINHOAERODYNAMICS 将Pinho 曲板模型重新缩放为新的 lambda。
+% 活塞理论斜率刚度和初始曲率载荷尺度
+% lambda。  给定的无量纲气动阻尼
+% g_a=sqrt(lambda*Ca) 与sqrt(lambda) 成比例。
 
 validateattributes(lambda, {'numeric'}, ...
     {'real', 'finite', 'scalar', 'nonnegative'});
@@ -11,12 +11,12 @@ if ~isfield(referenceModel, "cfg") ...
         || ~isfield(referenceModel.cfg, "aero") ...
         || ~isfield(referenceModel.cfg.aero, "nondimDynamicPressure")
     error("scalePinhoAerodynamics:model", ...
-        "The model must be assembled with nondimensional aerodynamic damping.");
+        "模型必须采用无量纲气动振动进行组装。");
 end
 lambdaReference = referenceModel.cfg.aero.nondimDynamicPressure;
 if lambdaReference <= 0.0
     error("scalePinhoAerodynamics:reference", ...
-        "The reference model must be assembled at a positive lambda.");
+        "参考模型必须以正 lambda 进行组装。");
 end
 
 linearScale = lambda / lambdaReference;

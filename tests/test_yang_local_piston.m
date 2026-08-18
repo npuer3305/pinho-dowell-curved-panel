@@ -1,10 +1,10 @@
-%TEST_YANG_LOCAL_PISTON Verification of the Yang local-flow implementation.
+%TEST_YANG_LOCAL_PISTON 验证Yang 局部流实现。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
 addpath(genpath(fullfile(projectRoot, "src")));
 
-%% Flat uniform-flow limit: Pinho assembly must equal the old model.
+%% 平板均匀流极限：Pinho 装配必须与原模型一致。
 cfg = flatUniformConfig();
 
 baselineCfg = cfg;
@@ -26,7 +26,7 @@ assert(pinhoSlopeError < 1.0e-13);
 assert(pinhoDampingError < 1.0e-13);
 assert(pinhoStaticError < 1.0e-13);
 
-%% Flat uniform-flow limit: Dowell numerical projection equals analytics.
+%% 平坦均匀流限制：Dowell数值投影等于分析。
 cfg = flatUniformConfig();
 uniformProfile = makeYangLocalFlowProfile( ...
     cfg, struct("source", "uniform", "sampleCount", 101));
@@ -52,7 +52,7 @@ assert(dowellSlopeError < 1.0e-12);
 assert(dowellDampingError < 1.0e-12);
 assert(dowellStaticError < 1.0e-12);
 
-%% A uniform CFD table must produce unit dynamic ratios and zero static load.
+%% 统一的CFD表必须产生单位动态比和零静载荷。
 cfg = flatUniformConfig();
 xi = linspace(0.0, 1.0, 21).';
 localMach = repmat(cfg.aero.Mach, size(xi));
@@ -67,7 +67,7 @@ assert(norm(cfdProfile.slopeRatio-1.0, inf) < 1.0e-14);
 assert(norm(cfdProfile.dampingRatio-1.0, inf) < 1.0e-14);
 assert(norm(cfdProfile.staticSlopeEquivalent, inf) < 1.0e-14);
 
-%% Engineering curved mean flow must remain locally supersonic and finite.
+%% 工程弯曲平均流必须保持局部超音速和有限。
 cfg = flatUniformConfig();
 curvedCfg = cfg;
 curvedCfg.surface.kind = "parabolic";
@@ -84,7 +84,7 @@ assert(all(profile.localMach > 1.0));
 assert(any(profile.waveKind == "compression"));
 assert(any(profile.waveKind == "expansion"));
 
-fprintf("Yang curved-flow profile remains supersonic: Mach %.3f--%.3f.\n", ...
+fprintf("Yang 曲面局部流剖面保持超音速：马赫数 %.3f--%.3f.\n", ...
     min(profile.localMach), max(profile.localMach));
 
 function value = relativeError(actual, expected)

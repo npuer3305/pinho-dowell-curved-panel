@@ -1,11 +1,11 @@
 function Kt = internalTangent(model, q)
-%INTERNALTANGENT Consistent tangent of the nonlinear structural internal force.
-% The implementation differentiates the same Sanders-Koiter strain energy
-% used by internalForceQuadrature, including the membrane geometric stiffness.
+%INTERNALTANGENT 非线性结构内力的一致切线。
+% 该实现区分了相同的 Sanders-Koiter 应变能
+% internalForceQuadrature使用，包括膜的几何刚度。
 
 q = q(:);
 if numel(q) ~= model.ndof
-    error("internalTangent:qSize", "q must contain model.ndof entries.");
+    error("internalTangent:qSize", "q 必须包含 model.ndof 条目。");
 end
 
 if isfield(model, "formulation") ...
@@ -52,9 +52,9 @@ for iq = 1:numel(model.qp)
         + qp.Bk.' * abd.B.' * Bt ...
         + qp.Bk.' * abd.D * qp.Bk;
 
-    % Vectorized geometric stiffness.  With
-    % Ntensor=[N11 N12;N12 N22], the Hessian contraction is
-    % Kij=sum_ab N_ab * (d_i,alpha' g^ d_j,beta).
+    % 矢量化几何刚度。  与
+    % Ntensor=[N11 N12;N12 N22]，Hessian 收缩为
+    % Kij=sum_ab N_ab * (d_i,alpha' g^ d_j,beta)。
     Ntensor = [N(1), N(3); N(3), N(2)];
     if kinematics == "marguerrevonkarman"
         S1 = qp.vkSlopeModes(1, :);
@@ -75,7 +75,7 @@ for iq = 1:numel(model.qp)
     Kt = Kt + qp.weight * (Kmaterial + Kgeometric);
 end
 
-% The structural tangent is an energy Hessian. Remove round-off asymmetry.
+% 结构切线是能量 Hessian 矩阵。消除舍入不对称性。
 Kt = 0.5 * (Kt + Kt.');
 end
 
@@ -88,7 +88,7 @@ if isfield(model.cfg, "nonlinear") ...
 end
 if ~ismember(kinematics, ["fullgreenlagrange", "marguerrevonkarman"])
     error("internalTangent:kinematics", ...
-        "Unknown nonlinear kinematics '%s'.", kinematics);
+        "未知的非线性运动学“%s”。", kinematics);
 end
 end
 
@@ -103,7 +103,7 @@ Gnl(3, :) = wy * slopeModes(1, :) + wx * slopeModes(2, :);
 end
 
 function Kt = tangentFromPrecomputedTensors(model, q)
-%TANGENTFROMPRECOMPUTEDTENSORS Exact derivative of the polynomial force.
+%TANGENTFROMPRECOMPUTEDTENSORS 多项式力的精确导数。
 ndof = model.ndof;
 T2 = model.nl.T2;
 T3 = model.nl.T3;
@@ -125,7 +125,7 @@ end
 end
 
 function [enl, Gnl] = nonlinearStrainAndGradient(dcuModes, dcu, gCon)
-%NONLINEARSTRAINANDGRADIENT Green-Lagrange membrane term and first derivative.
+%NONLINEARSTRAINANDGRADIENT 格林-拉格朗日膜项和一阶导数。
 ndof = size(dcuModes, 3);
 eTensor = 0.5 * dcu.' * gCon * dcu;
 enl = tensor2Voigt2D(eTensor);

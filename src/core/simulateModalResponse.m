@@ -1,5 +1,5 @@
 function out = simulateModalResponse(reduced, tspan, y0, dt, stepFun)
-%SIMULATEMODALRESPONSE Integrate an Azzouz-style modal truncation with RK4.
+%SIMULATEMODALRESPONSE 将Azzouz风格的模态截断与RK4集成。
 
 if nargin < 5
     stepFun = [];
@@ -10,7 +10,7 @@ if numel(y0) == r
     y0 = [y0; zeros(r, 1)];
 elseif numel(y0) ~= 2 * r
     error("simulateModalResponse:y0", ...
-        "Initial state must contain modeCount or 2*modeCount entries.");
+        "初始状态必须包含modeCount或2*modeCount条目。");
 end
 
 [t, y] = rk4FixedStep( ...

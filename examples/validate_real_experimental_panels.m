@@ -1,14 +1,14 @@
-%% Validate the Dowell-Airy and Pinho models in a fixed evidence order
-% 1. Anderson (1962) square CCCC streamwise-curved panels.
-% 2. The common flat SSSS mathematical limit.
-% 3. NASA TN D-1600 panel 4 (crossflow curvature, high H/h).
-% 4. Explicit capability audit for boundary-layer and complete-cylinder tests.
+%% 按固定证据顺序验证Dowell-Airy和Pinho模型
+% 1.Anderson(1962)方形CCCC流向-曲板。
+% 2.普通平SSSS数学极限。
+% 3. NASA TN D-1600曲板4（横流曲率，高H/h）。
+% 4. 边界层和完整气缸测试的明确能力审核。
 %
-% No experimental value is used to tune a model parameter.  Quantities
-% read from a plot are labelled as digitized/approximate.  The script uses
-% transverse-only inertia for comparison with the von Karman/Dowell
-% equations.  Set runAllWindows=true to replace the first-onset searches
-% by complete sampled window scans from lambda=0 to 2000.
+% 没有使用实验值来调整模型参数。  数量
+% 从图中读取的数据被标记为数字化/近似值。  该脚本使用
+% 仅横向惯性与 von Kármán/Dowell 比较
+% 方程。  设置runAllWindows=true来替换首次出现的搜索
+% 通过从 lambda=0 到 2000 的完整采样窗口扫描。
 
 clear; close all; clc;
 
@@ -49,10 +49,10 @@ disp(anderson);
 disp(nasa);
 disp(nasaSensitivity);
 disp(capability);
-fprintf("Results written to %s\n", outputDir);
+fprintf("结果已写入：%s\n", outputDir);
 
 function result = validateFlatSsss(search, runAllWindows)
-% Common ideal SSSS flat-panel benchmark, not a direct experiment.
+% 共同理想SSSS平板基准，不是直接实验。
 lambdaReference = 515.0;
 
 dowellCfg = defaultPinhoDowellConfig();
@@ -86,7 +86,7 @@ end
 
 model = ["Dowell-Airy"; "Pinho-enriched"];
 boundary = repmat("SSSS", 2, 1);
-comparisonClass = repmat("mathematical flat limit", 2, 1);
+comparisonClass = repmat("数学平坦极限", 2, 1);
 lambdaRef = repmat(lambdaReference, 2, 1);
 lambdaModel = [dowellLambda; pinhoLambda];
 errorPercent = 100.0*(lambdaModel-lambdaRef)./lambdaRef;
@@ -96,7 +96,7 @@ result = table(model, boundary, comparisonClass, lambdaRef, ...
 end
 
 function result = validateAnderson(search, runAllWindows)
-% Anderson's four square, soldered CCCC spring-brass panels.
+% Anderson的四个方形焊接CCCC弹簧黄铜曲板。
 HOverH = [0.0; 7.9; 14.6; 22.5];
 massRatio = [0.40; 0.13; 0.13; 0.11];
 thicknessIn = [0.0082; 0.0076; 0.0082; 0.0077];
@@ -140,10 +140,10 @@ frequencyErrorPercent = 100.0*( ...
     frequencyModelHz-frequencyExperimentHz)./frequencyExperimentHz;
 model = repmat("Pinho-enriched", nCase, 1);
 boundary = repmat("CCCC", nCase, 1);
-comparisonClass = repmat("direct geometry/ideal CCCC", nCase, 1);
+comparisonClass = repmat("直接几何/理想CCCC", nCase, 1);
 sourceQuality = repmat( ...
-    "lambda digitized from Amirzadegan-Dowell Fig. 9", nCase, 1);
-order = repmat("10x3 (two symmetric and one antisymmetric spanwise functions)", ...
+    "从Amirzadegan-Dowell数字化的lambda 图9", nCase, 1);
+order = repmat("10x3（两个对称和一个反对称展向函数）", ...
     nCase, 1);
 result = table(model, boundary, comparisonClass, HOverH, massRatio, ...
     thicknessIn, lambdaExperiment, lambdaModel, lambdaErrorPercent, ...
@@ -157,8 +157,8 @@ cfg = pinhoFlutterPanelConfig("CCCC", HOverH, 100.0, 10, 3);
 cfg.domain.a = 9.0*inch;
 cfg.domain.b = cfg.domain.a;
 cfg.material.h = thicknessIn*inch;
-% Nominal half-hard cartridge/spring brass values.  Lambda is independent
-% of E and rho, but the dimensional frequency is not.
+% 采用标称半硬弹壳黄铜/弹簧黄铜材料参数。无量纲动压 lambda 不依赖
+% E 和 rho，但有量纲频率会随二者变化。
 cfg.material.E = 103.4e9;
 cfg.material.nu = 0.33;
 cfg.material.rho = 8530.0;
@@ -185,9 +185,9 @@ end
 
 function [result, sensitivity] = ...
     validateNasaD1600(search, runAllWindows)
-% NASA TN D-1600 panel 4.  The experiment used riveted steel-angle edge
-% frames, so ideal CCCC and SSSS are reported separately and are not
-% treated as the same boundary.
+% NASA TN D-1600 曲板 4. 实验采用铆接钢角边
+% 框架，所以理想的CCCC和SSSS分别报告，不
+% 视为同一边界。
 inch = 0.0254;
 psf = 47.88025898;
 a = 7.875*inch;
@@ -207,9 +207,9 @@ lambdaExperiment = 2.0*qExperiment*a^3/(D*beta);
 rise = radius-sqrt(radius^2-(b/2.0)^2);
 HOverH = rise/h;
 
-% The report does not list tunnel static temperature at this point.
-% T=220 K is used only for piston damping; its influence on lambda_cr is
-% small compared with the pressure and boundary-condition effects.
+% 目前该报告并未列出隧道静态温度。
+% T=220 K 仅用于活塞阻尼；对lambda_cr的影响是
+% 与压力和边界条件的影响相比较小。
 staticPressure = qExperiment/(0.7*Mach^2);
 airDensity = staticPressure/(287.05*220.0);
 massRatio = airDensity*a/(density*h);
@@ -223,10 +223,10 @@ dowell = nasaDowellCase(a, b, h, radius, young, nu, density, ...
     Mach, Ca, pressureDifference, search, runAllWindows);
 
 model = ["Pinho-enriched"; "Dowell-Airy"];
-boundary = ["ideal CCCC approximation of riveted frame"; ...
-    "SSSS boundary surrogate"];
-comparisonClass = ["direct geometry, idealized boundary"; ...
-    "not a direct boundary match"];
+boundary = ["理想的 CCCC 铆接框架的近似值"; ...
+    "SSSS 边界代理"];
+comparisonClass = ["直接几何，理想化边界"; ...
+    "不是直接的边界匹配"];
 lambdaModel = [pinhoPressurized.lambda; dowell.lambda];
 qModelPsf = [pinhoPressurized.q/psf; dowell.q/psf];
 frequencyModelHz = [pinhoPressurized.frequencyHz; ...
@@ -242,16 +242,16 @@ HOverHColumn = repmat(HOverH, 2, 1);
 lambdaExperimentColumn = repmat(lambdaExperiment, 2, 1);
 qExperimentPsf = repmat(1599.0, 2, 1);
 order = ["6x5"; "8x4"];
-status = ["quantitative with boundary/material caveats"; ...
-    "qualitative only: wrong transverse boundary"];
+status = ["具有边界/材料警告的定量"; ...
+    "仅作定性比较：横向边界条件不匹配"];
 result = table(model, boundary, comparisonClass, HOverHColumn, ...
     pressureDifferencePsf, lambdaExperimentColumn, lambdaModel, ...
     lambdaErrorPercent, qExperimentPsf, qModelPsf, qErrorPercent, ...
     frequencyExperimentHz, frequencyModelHz, ...
     frequencyErrorPercent, order, status);
 
-caseName = ["outward +66 psf"; "zero pressure"; ...
-    "opposite-sign -66 psf"];
+caseName = ["向外 +66 psf"; "零压力"; ...
+    "相反符号 -66 psf"];
 lambdaModel = [pinhoPressurized.lambda; pinhoZero.lambda; ...
     pinhoPressurized.oppositeLambda];
 qModelPsf = [pinhoPressurized.q; pinhoZero.q; ...
@@ -346,7 +346,7 @@ function critical = stabilityAtFirstWindow(model, scan, search)
 lambda = firstWindowStart(scan);
 if ~isfinite(lambda)
     error("validate_real_experimental_panels:noWindow", ...
-        "No flutter window was found in the requested interval.");
+        "在要求的区间内没有找到颤振区间。");
 end
 localSearch = search;
 localSearch.lambdaMin = max(0.0, lambda-search.scanStep);
@@ -364,19 +364,19 @@ end
 
 function result = capabilityAudit()
 testFamily = [ ...
-    "Matsuzaki-Kobayashi complete circular cylinder"; ...
-    "Flat/curved panel with measured turbulent boundary layer"];
+    "松崎小林完整圆柱体"; ...
+    "具有测量的湍流边界层的平板/曲板"];
 requiredFeature = [ ...
-    "periodic circumferential basis and closed-shell membrane modes"; ...
-    "boundary-layer-aware unsteady aerodynamic operator"];
+    "周期性周向基函数和闭壳膜模态"; ...
+    "边界层感知非定常空气动力算子"];
 dowellStatus = [ ...
-    "not supported by rectangular simply-supported sine basis"; ...
-    "not supported by first-order piston theory"];
+    "不受矩形简支正弦基支持"; ...
+    "不受一阶活塞理论支持"];
 pinhoStatus = [ ...
-    "not supported by open-panel C/S/F/R enriched basis"; ...
-    "not supported by first-order piston theory"];
+    "不受开放曲板 C/S/F/R 富集基函数的支持"; ...
+    "不受一阶活塞理论支持"];
 validationDecision = repmat( ...
-    "do not compare numerically until capability is implemented", 2, 1);
+    "在能力实现之前不要进行数字比较", 2, 1);
 result = table(testFamily, requiredFeature, dowellStatus, ...
     pinhoStatus, validationDecision);
 end

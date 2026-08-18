@@ -2,9 +2,8 @@
 
 ## 1. 验证范围与数据
 
-对比文献为 Amirzadegan 和 Dowell 的流向曲板论文
-“Correlation of Experimental and Computational Results for Flutter of
-Streamwise Curved Plate”。其实验点来自 Anderson（1963）的超声速风洞试验。
+对比文献为 Amirzadegan 和 Dowell 关于流向曲板的论文
+《流向曲板颤振实验与计算结果的相关性》。其实验点来自 Anderson（1963）的超声速风洞试验。
 
 Anderson 表 V 在零静压差 `DeltaP=0` 下直接给出了
 \(A/\pi^4\)。2019 年论文使用的无量纲动压 \(\lambda\) 与该

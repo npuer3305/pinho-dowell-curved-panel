@@ -1,5 +1,5 @@
 function fint = internalForce(model, q)
-%INTERNALFORCE Structural internal force including Green-Lagrange terms.
+%INTERNALFORCE 结构内力，包括格林-拉格朗日项。
 % 优先使用 ShellPy 对标的预积分张量；若自由度过多或用户关闭预计算，则回退
 % 到逐 Gauss 点积分。
 q = q(:);

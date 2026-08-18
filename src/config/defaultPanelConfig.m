@@ -1,5 +1,5 @@
 function cfg = defaultPanelConfig()
-%DEFAULTPANELCONFIG Baseline Pinho-Dowell curved panel parameters.
+%DEFAULTPANELCONFIG 基线Pinho-Dowell 曲板参数。
 % 所有长度采用 SI 制，角度采用弧度。
 
 % 矩形参数域尺寸。
@@ -22,12 +22,12 @@ cfg.material.rho = 2700.0;
 cfg.material.h = 1.0e-3;
 cfg.material.ABD = [];
 
-% Ritz enriched cosine 基阶数。总模态数 N=mMax*nMax，每个位移分量各 N 个自由度。
+% Ritz 富集余弦基阶数。总模态数 N=mMax*nMax，每个位移分量各有 N 个自由度。
 cfg.ritz.mMax = 3;
 cfg.ritz.nMax = 2;
 cfg.ritz.basis = "enrichedCosine";
 
-% ShellPy enriched cosine 边界条件：
+% ShellPy 富集余弦基边界条件：
 % u/v 为 C0 集，支持 S/F；w 为 C1 集，支持 S/F/C/FC。
 cfg.ritz.boundary.u.xi1 = ["S", "S"];
 cfg.ritz.boundary.u.xi2 = ["S", "S"];
@@ -63,7 +63,7 @@ cfg.nonlinear.maxTensorDofs = 45;
 
 % Dowell 一阶活塞/准定常气动力参数。
 cfg.aero.enabled = true;
-% Select either the Dowell curvature-modified baseline or Yang local flow.
+% 选择Dowell曲率修改基线或Yang局部流。
 cfg.aero.model = "curvatureModified";
 cfg.aero.localFlow = [];
 cfg.aero.Mach = 2.0;

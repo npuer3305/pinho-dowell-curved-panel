@@ -1,6 +1,6 @@
-%% Nonlinear LCO check for the enriched-cosine Pinho basis
-% The test keeps basis order, reduction order, time step and aerodynamic
-% model fixed.  Only the in-plane interpretation of SSSS is changed.
+%% 采用 Pinho 富集余弦基的非线性 LCO 检查
+% 测试保持基本阶数、降阶阶数、时间步长和空气动力学
+% 模型保持不变，仅改变 SSSS 的面内约束解释。
 
 clear; close all; clc;
 
@@ -40,17 +40,17 @@ plot(rows.lambdaAscending(immovable), rows.amplitudeModel(immovable), ...
     "g^:", "LineWidth", 1.5, "MarkerFaceColor", "g");
 grid on; box on;
 xlabel("\lambda");
-ylabel("LCO amplitude, w/h");
-legend("Liu 2026 FSI (digitized)", ...
-    "enriched, default sliding", "enriched, immovable", ...
+ylabel("LCO 振幅 w/h");
+legend("Liu 2026 高保真 FSI（数字化）", ...
+    "富集基，默认滑移", "富集基，面内不可移动", ...
     "Location", "northwest");
-title("H/h=1.25 enriched-basis nonlinear response");
+title("H/h=1.25 富集基函数非线性响应");
 exportgraphics(fig, fullfile(outputDir, ...
     "enriched_lco_amplitude_comparison.png"), "Resolution", 220);
 close(fig);
 
 disp(rows);
-fprintf("\nResults written to %s\n", outputDir);
+fprintf("\n结果已写入：%s\n", outputDir);
 
 function amplitude = runSweep(boundaryKind, lambdaAscending)
 cfg = makeCase(boundaryKind);
@@ -60,9 +60,9 @@ q0 = zeros(baseModel.ndof, 1);
 reducedBase = buildModalReducedModel( ...
     baseModel, q0, 12, struct("modeFamily", "transverse"));
 
-% Excite the two lowest reduced transverse modes.  This is more robust
-% than assigning an enriched-basis index, whose numbering is not a
-% physical sine-wave number.
+% 激发两个最低的简化横向模态。  这个更稳健
+% 而不是指定一个富集基函数索引，因为其编号并不
+% 物理正弦波数。
 probe = evalSineBasis(baseModel.basis, ...
     0.75*cfg.domain.a, 0.5*cfg.domain.b);
 x = zeros(reducedBase.ndof, 1);
@@ -98,7 +98,7 @@ for i = 1:numel(descending)
         /cfg.material.h;
     x = response.x(end, :).';
     xd = response.xd(end, :).';
-    fprintf("%s lambda=%g: amplitude w/h=%.6f\n", ...
+    fprintf("%s lambda=%g: 振幅 w/h=%.6f\n", ...
         boundaryKind, lambda, amplitudeDescending(i));
 end
 

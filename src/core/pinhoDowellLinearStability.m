@@ -1,5 +1,5 @@
 function stability = pinhoDowellLinearStability(model, Aequilibrium, lambda)
-%PINHODOWELLLINEARSTABILITY State eigenvalues about one static equilibrium.
+%PINHODOWELLLINEARSTABILITY 说明一个静态平衡的特征值。
 
 if nargin < 3 || isempty(lambda)
     lambda = model.cfg.lambda;

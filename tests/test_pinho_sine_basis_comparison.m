@@ -1,4 +1,4 @@
-%TEST_PINHO_SINE_BASIS_COMPARISON Trigonometric-basis controlled checks.
+%TEST_PINHO_SINE_BASIS_COMPARISON 基于三角函数的控制检查。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -14,7 +14,7 @@ cfgSine.ritz.basis = "sine";
 sine = makeRitzSet(cfgSine.ritz.mMax, cfgSine.ritz.nMax, ...
     cfgSine.domain, cfgSine.ritz);
 
-% Both trigonometric choices use exactly the same transverse sin-sin space.
+% 两种三角函数选择都使用完全相同的横向正弦空间。
 x = 0.37*cfgNavier.domain.a;
 y = 0.43*cfgNavier.domain.b;
 vNavier = evalSineBasis(navier, x, y);
@@ -23,19 +23,19 @@ fields = ["phi", "d1", "d2", "d11", "d22", "d12"];
 for k = 1:numel(fields)
     name = fields(k);
     assert(norm(vNavier.w.(name)-vSine.w.(name), inf) < 1.0e-12, ...
-        "Transverse Navier and all-sine spaces differ in %s.", name);
+        "横向Navier和全正弦空间的不同之处在于%s。", name);
 end
 
-% The in-plane spaces intentionally impose different edge constraints.
+% 面内空间有意施加不同的边缘约束。
 atYEdgeNavier = evalSineBasis(navier, x, 0.0);
 atYEdgeSine = evalSineBasis(sine, x, 0.0);
 assert(norm(atYEdgeNavier.u.phi, inf) > 1.0e-6, ...
-    "Navier u must slide on a y edge.");
+    "Navier 基中的 u 必须在 y 边上滑动。");
 assert(norm(atYEdgeSine.u.phi, inf) < 1.0e-12, ...
-    "All-sine u must vanish on a y edge.");
+    "全正弦 u 必须在 y 边上消失。");
 
-% In the flat linear limit, u/v decouple and both transverse sine choices
-% must recover the same Dowell critical pressure at equal modal order.
+% 在平坦线性极限中，u/v 解耦和两个横向正弦选择
+% 必须在相同的模态阶次下恢复相同的Dowell临界压力。
 search.lambdaMin = 500.0;
 search.lambdaMax = 530.0;
 search.scanStep = 5.0;
@@ -61,6 +61,6 @@ criticalDowell = findPinhoDowellCriticalLambda(dowellModel, search);
 assert(abs(criticalNavier.lambda-criticalSine.lambda) < 0.6);
 assert(abs(criticalNavier.lambda-criticalDowell.lambda) < 0.6);
 
-fprintf(['test_pinho_sine_basis_comparison passed. ', ...
+fprintf(['test_pinho_sine_basis_comparison 已通过。 ', ...
     'lambda_nav=%.6f, lambda_sine=%.6f, lambda_Dowell=%.6f\n'], ...
     criticalNavier.lambda, criticalSine.lambda, criticalDowell.lambda);

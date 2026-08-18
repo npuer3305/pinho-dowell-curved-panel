@@ -1,8 +1,8 @@
-%% High-order Pinho flutter-window scan for the Anderson panel cases
-% Complements converge_amirzadegan2019_pinho.m by scanning every stable
-% and unstable interval over 0 <= lambda <= 2000 at the largest audited
-% streamwise order.  The spanwise perturbation space is restricted to
-% the two symmetric functions used in the 2019 paper.
+%% Anderson曲板案例的高阶Pinho颤动窗口扫描
+% 通过扫描每个马厩来补充converge_amirzadegan2019_pinho.m
+% 且在最大审计时不稳定区间超过 0 <= lambda <= 2000
+% 流向顺序。  展向扰动空间被限制为
+% 2019 年论文中使用的两个对称函数。
 
 clear; close all; clc;
 
@@ -59,7 +59,7 @@ for caseId = 1:numel(HOverH)
             'VariableNames', {'H_over_h','mMax','nMax'});
         allWindows = [allWindows; prefix, scan.windows]; %#ok<AGROW>
     end
-    fprintf("H/h=%4.1f: %d windows; first=%g, second=%g\n", ...
+    fprintf("H/h=%4.1f：%d 个颤振区间；第一起点=%g，第二起点=%g\n", ...
         HOverH(caseId), windowCount, firstOnset, secondOnset);
 end
 warning(nearSingularState.state, "MATLAB:nearlySingularMatrix");
@@ -80,14 +80,14 @@ lambdaExperiment = pi^4*[16.50; 6.81; 5.73; 5.76];
 lambdaPaperFirst = [893; 350; 670; 590];
 figure("Color", "w", "Position", [100, 100, 720, 480]);
 plot(HOverH, lambdaExperiment, "ro-", "LineWidth", 1.5, ...
-    "DisplayName", "Anderson experiment"); hold on;
+    "DisplayName", "Anderson 实验"); hold on;
 plot(HOverH, lambdaPaperFirst, "ks--", "LineWidth", 1.5, ...
-    "DisplayName", "2019 paper computation");
+    "DisplayName", "2019年论文计算");
 plot(summary.H_over_h, summary.firstOnset, "b^-", ...
     "LineWidth", 1.5, "DisplayName", ...
-    "Pinho 10x3, two symmetric spanwise modes");
+    "Pinho 10x3，两种对称展向模态");
 xlabel("H/h"); ylabel("\lambda_{cr}"); grid on;
-title("High-order Pinho first instability");
+title("高阶 Pinho 首次失稳");
 legend("Location", "best");
 exportgraphics(gcf, fullfile(outputDir, ...
     "high_order_first_onset_comparison.png"), "Resolution", 200);

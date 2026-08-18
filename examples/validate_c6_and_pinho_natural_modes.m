@@ -1,15 +1,15 @@
-%% Modewise C.6 identity and Pinho natural-mode dry-frequency audit
-% This script separates two different questions:
-%   1. Does the corrected Dowell implementation reproduce Azzouz Eq. (C.6)?
-%   2. Does changing the final Pinho coordinates to dry natural modes improve
-%      agreement with Anderson's measured dry frequencies?
+%% Modewise C.6 身份和Pinho自然模态干频审计
+% 该脚本分离了两个不同的问题：
+% 1. 修正后的Dowell实现是否重现Azzouz 式 (C.6)？
+% 2. 将最终Pinho坐标更改为干态固有模态是否会改善
+% 与Anderson测量的干态频率一致吗？
 %
-% The answer to the second question must be interpreted carefully.  A
-% complete natural-mode transformation preserves the parent Ritz
-% eigenvalues exactly.  In addition, Anderson published nodal-pattern
-% sketches but not numerical mode-shape ordinates, so the experimental
-% comparison below is an ascending-frequency comparison rather than a MAC
-% matched modal comparison.
+% 第二个问题的答案必须仔细解释。  一个
+% 完整的自然模态转换保留了父项Ritz
+% 准确地表示特征值。  另外，Anderson发表了节点模态
+% 草图而不是数值振型坐标，所以实验
+% 下面的比较是频率升序比较，而不是MAC
+% 匹配模态比较。
 
 clear; close all; clc;
 
@@ -21,7 +21,7 @@ if ~isfolder(outputDir)
     mkdir(outputDir);
 end
 
-%% 1. Corrected Dowell code versus Azzouz Appendix Eq. (C.6)
+%% 1. 更正了Dowell代码与Azzouz附录方程。 （C.6）
 inch = 0.0254;
 carrier.a = 12.0*inch;
 carrier.b = carrier.a;
@@ -87,7 +87,7 @@ c6OffDiagonalError = norm(J-diag(diag(J)), inf) ...
 assert(c6MaximumRelativeError < 1.0e-13);
 assert(c6OffDiagonalError < 1.0e-13);
 
-%% 2. Full Pinho dry natural modes versus Anderson (1963)
+%% 2. 完整Pinho干态固有模态与Anderson（1963）
 HOverH = [0.0; 7.9; 14.6; 22.5];
 thicknessIn = [0.0082; 0.0076; 0.0082; 0.0077];
 radiusIn = [Inf; 160.75; 86.60; 56.34];
@@ -115,13 +115,13 @@ for caseId = 1:numel(HOverH)
     parentRitzHz = parentRitzHz(1:modeCount);
     modalCoordinateDifferenceHz = pinhoHz-parentRitzHz;
     errorPercent = 100.0*(pinhoHz-measuredHz)./measuredHz;
-    geometry = repmat("experiment-circular", modeCount, 1);
+    geometry = repmat("实验圆弧几何", modeCount, 1);
     HColumn = repmat(HOverH(caseId), modeCount, 1);
     modeOrder = (1:modeCount).';
     parentMMax = repmat(fullParentMMax, modeCount, 1);
     parentNMax = repmat(fullParentNMax, modeCount, 1);
     matchingCaveat = repmat( ...
-        "ascending frequency; no experimental MAC available", ...
+        "频率上升；没有可用的实验MAC", ...
         modeCount, 1);
     one = table(geometry, HColumn, modeOrder, measuredHz, ...
         parentRitzHz, pinhoHz, modalCoordinateDifferenceHz, ...
@@ -155,10 +155,10 @@ writetable(andersonComparison, fullfile(outputDir, ...
 writetable(andersonSummary, fullfile(outputDir, ...
     "anderson_pinho_full_natural_mode_summary.csv"));
 
-%% 3. Dry spectrum of the actual symmetric vibration-mode flutter subspace
-% Earlier flutter calculations used a 10x3 parent carrier and retained
-% odd n only.  The table records that spectrum but deliberately does not
-% assign it one-to-one to Anderson's complete measured list.
+%% 3 实际对称振型颤振子空间的干谱
+% 早期的颤振计算使用 10x3 父载波并保留
+% 仅限奇数 n。  该表记录了该频谱，但故意没有记录
+% 将其一对一分配到Anderson的完整测量列表中。
 symmetricParentMMax = 10;
 symmetricParentNMax = 3;
 symmetricDrySpectrum = table();
@@ -180,7 +180,7 @@ for caseId = 1:numel(HOverH)
         symmetricCount, symmetricCount, 1);
     PinhoSymmetricNaturalModeHz = modalBasis.frequencyHz(:);
     comparisonStatus = repmat( ...
-        "not directly paired: Anderson symmetry labels unavailable", ...
+        "不直接配对：Anderson 对称标签不可用", ...
         symmetricCount, 1);
     one = table(HColumn, modeOrder, PinhoSymmetricNaturalModeHz, ...
         parentMMax, parentNMax, parentSymmetricCoordinateCount, ...
@@ -194,7 +194,7 @@ for caseId = 1:numel(HOverH)
     firstAscendingErrorPercent = 100.0 ...
         *(PinhoSymmetricFirstHz-AndersonFirstHz)/AndersonFirstHz;
     comparisonQualification = ...
-        "first ascending frequency only; not mode-shape matched";
+        "仅第一个上升频率；振型不匹配";
     oneSummary = table(HOverH(caseId), AndersonFirstHz, ...
         PinhoSymmetricFirstHz, firstAscendingErrorPercent, ...
         comparisonQualification, 'VariableNames', {'H_over_h', ...
@@ -208,18 +208,18 @@ writetable(symmetricDrySpectrum, fullfile(outputDir, ...
 writetable(symmetricFirstModeSummary, fullfile(outputDir, ...
     "anderson_pinho_symmetric_flutter_basis_first_mode_summary.csv"));
 
-%% Console summary
-fprintf("\nDowell versus Azzouz Eq. (C.6):\n");
-fprintf("  maximum relative diagonal error = %.3e\n", ...
+%% 控制台摘要
+fprintf("\nDowell 与 Azzouz 式 (C.6):\n");
+fprintf("最大相对对角线误差 = %.3e\n", ...
     c6MaximumRelativeError);
-fprintf("  normalized off-diagonal error   = %.3e\n", ...
+fprintf("标准化非对角误差 = %.3e\n", ...
     c6OffDiagonalError);
 disp(c6Comparison);
-fprintf("Pinho full natural-mode carrier versus Anderson:\n");
+fprintf("Pinho 完整固有模态与 Anderson 对比:\n");
 disp(andersonSummary);
-fprintf("Earlier symmetric vibration-mode subspace, first frequency only:\n");
+fprintf("早期对称振动模态子空间（仅比较第一阶频率）：\n");
 disp(symmetricFirstModeSummary);
-fprintf("Results written to %s\n", outputDir);
+fprintf("结果已写入：%s\n", outputDir);
 
 function cfg = andersonDryConfig( ...
         HOverH, thicknessIn, radiusIn, mMax, nMax)

@@ -1,7 +1,7 @@
-%% Pinho-Ritz critical flutter curve checked against the project benchmark
-% The model and eigensolution are evaluated entirely inside shell-mat.
-% If the canonical script's CSV is present, it is read only as acceptance
-% data and never used in the calculation.
+%% Pinho–Ritz根据项目基准检查的临界颤振曲线
+% 模型和特征解完全在壳垫内进行评估。
+% 如果规范脚本的CSV存在，则只读为接受
+% 数据并且从未用于计算。
 
 clear; close all; clc;
 
@@ -48,7 +48,7 @@ for qCase = 1:numel(spanwiseTruncations)
 
         model = buildPinhoDowellRitzModel(cfg);
         critical = findPinhoDowellCriticalLambda(model, search);
-        fprintf("  H/h=%4.1f  lambda_cr=%9.4f  bracket=[%9.4f,%9.4f]\n", ...
+    fprintf("  H/h=%4.1f  lambda_cr=%9.4f  区间=[%9.4f,%9.4f]\n", ...
             HOverH(i), critical.lambda, ...
             critical.lambdaLow, critical.lambdaHigh);
 
@@ -79,31 +79,31 @@ if isfile(benchmarkCsv)
     comparison = compareWithBenchmark(rows, benchmark);
     writetable(comparison, fullfile(outputDir, ...
         "pinho_ritz_vs_canonical_dowell.csv"));
-    fprintf("\nmax |Delta lambda| = %.3e\n", ...
+    fprintf("\nmax |Delta lambda| =%.3e\n", ...
         max(abs(comparison.delta_lambda), [], "omitnan"));
 end
 
 comparisonFigure = figure( ...
-    "Name", "Pinho-Ritz critical flutter acceptance", "Color", "w");
+    "Name", "Pinho–Ritz临界颤振验收", "Color", "w");
 hold on;
 colors = lines(numel(spanwiseTruncations));
 for qCase = 1:numel(spanwiseTruncations)
     mask = rows.q_case_id == qCase;
     plot(rows.H_over_h(mask), rows.lambda_critical(mask), "-", ...
         "Color", colors(qCase, :), "LineWidth", 1.6, ...
-        "DisplayName", "shell-mat " + rows.q_case_label(find(mask,1)));
+        "DisplayName", "shell-mat" + rows.q_case_label(find(mask,1)));
     if ~isempty(comparison)
         cmask = comparison.q_case_id == qCase;
         plot(comparison.H_over_h(cmask), comparison.benchmark_lambda(cmask), ...
             "o", "Color", colors(qCase, :), "LineWidth", 1.0, ...
-            "DisplayName", "canonical " + ...
+            "DisplayName", "原始基准 " + ...
             comparison.q_case_label(find(cmask,1)));
     end
 end
 grid on; box on;
 xlabel("H/h");
-ylabel("critical nondimensional pressure \lambda_{cr}");
-title("Pinho unified-Ritz shallow-shell acceptance");
+ylabel("临界无量纲压力\lambda_{cr}");
+title("Pinho 统一 Ritz 浅壳验收");
 legend("Location", "best");
 
 outputPng = fullfile(outputDir, "pinho_ritz_critical_flutter.png");
@@ -111,8 +111,8 @@ outputFig = fullfile(outputDir, "pinho_ritz_critical_flutter.fig");
 exportgraphics(comparisonFigure, outputPng, "Resolution", 300);
 savefig(comparisonFigure, outputFig);
 
-fprintf("Results: %s\n", outputCsv);
-fprintf("Figure:  %s\n", outputPng);
+fprintf("结果：%s\n", outputCsv);
+fprintf("图像：%s\n", outputPng);
 
 function label = formatQLabel(qModes)
 if isequal(qModes, 1:max(qModes))

@@ -1,7 +1,7 @@
 function critical = findPinhoFlutterCriticalLambda(referenceModel, options)
-%FINDPINHOFLUTTERCRITICALLAMBDA First linear instability under lambda scan.
-% The static nonlinear equilibrium is continued in lambda.  Stability is
-% evaluated using the consistent Green-Lagrange tangent about that state.
+%FINDPINHOFLUTTERCRITICALLAMBDA lambda 扫描下的首次线性不稳定。
+% 静态非线性平衡在 lambda 中继续。  稳定性是
+% 使用关于该状态的一致格林-拉格朗日切线进行评估。
 
 if nargin < 2
     options = struct();
@@ -111,7 +111,7 @@ critical.stableSide = lowTrial;
         staticResult = solveStaticEquilibrium(model, initialGuess, staticOptions);
         if ~staticResult.converged
             error("findPinhoFlutterCriticalLambda:staticEquilibrium", ...
-                "Static solve failed at lambda=%.9g (relative residual %.3e).", ...
+                "静态求解在 lambda=%.9g（相对残差%.3e）处失败。", ...
                 lambda, staticResult.residualNorm);
         end
         stability = pinhoFlutterLinearStability( ...

@@ -1,4 +1,4 @@
-%TEST_PINHO_VIBRATION_MODE_BASIS Verify dry-mode construction/projection.
+%TEST_PINHO_VIBRATION_MODE_BASIS 验证干式施工/投影。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -17,8 +17,8 @@ assert(modalBasis.stiffnessOffDiagonalError < 1.0e-9);
 assert(all(diff(modalBasis.frequencyHz) >= 0.0));
 assert(all(all(abs(modalBasis.PhiW(~parentMask, :)) < 1.0e-12)));
 
-% A complete modal basis of the selected parent subspace is only a
-% coordinate change, so its state eigenvalues must equal direct masking.
+% 所选父子空间中的完整振型基函数仅用于
+% 坐标变化，因此其状态特征值必须等于直接掩蔽。
 q0 = zeros(model.ndof, 1);
 directOptions.inplaneInertia = "neglect";
 directOptions.transverseModeMask = parentMask;
@@ -34,11 +34,11 @@ assert(numel(directEigenvalues) == numel(modalEigenvalues));
 relativeSpectrumError = norm(directEigenvalues-modalEigenvalues) ...
     / max(norm(directEigenvalues), realmin);
 assert(relativeSpectrumError < 1.0e-9, ...
-    "Complete vibration-mode projection changed the spectrum: %.3e", ...
+    "完整的振动模态投影改变了频谱：%.3e", ...
     relativeSpectrumError);
 
-% A genuine truncation must retain the requested mode count and still
-% reconstruct a full three-field displacement eigenvector.
+% 真正的截断必须保留请求的模态计数，并且仍然
+% 重建完整的三场位移特征向量。
 truncatedBasis = buildPinhoVibrationModeBasis(model, 6, basisOptions);
 truncatedOptions.inplaneInertia = "neglect";
 truncatedOptions.transverseBasis = truncatedBasis.PhiW;
@@ -49,8 +49,8 @@ assert(ismember(truncated.dominantVibrationMode, 1:6));
 assert(numel(truncated.leadingVibrationModeCoordinates) == 6);
 
 fprintf([ ...
-    'test_pinho_vibration_mode_basis passed. ' ...
-    'complete-spectrum error = %.3e\n'], relativeSpectrumError);
+    'test_pinho_vibration_mode_basis 已通过。 ' ...
+    '全谱误差 = %.3e\n'], relativeSpectrumError);
 
 function values = sortComplex(values)
 values = values(isfinite(values));

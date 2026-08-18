@@ -1,9 +1,9 @@
 function fint = internalForceQuadrature(model, q)
 %INTERNALFORCEQUADRATURE ShellPy 对标的逐积分点非线性内力。
-% Nonlinear membrane kinematics are selected by
-% cfg.nonlinear.kinematics:
-%   fullGreenLagrange     - all three displacement-gradient components;
-%   marguerreVonKarman    - transverse-slope products only (Azzouz).
+% 膜运动学通过以下方式选择
+% cfg.非线性.运动学：
+% fullGreenLagrange - 所有三个位移梯度分量；
+% marguerreVonKarman - 横向坡度产品only (Azzouz)。
 q = q(:);
 fint = zeros(model.ndof, 1);
 kinematics = nonlinearKinematics(model);
@@ -42,12 +42,12 @@ if isfield(model.cfg, "nonlinear") ...
 end
 if ~ismember(kinematics, ["fullgreenlagrange", "marguerrevonkarman"])
     error("internalForceQuadrature:kinematics", ...
-        "Unknown nonlinear kinematics '%s'.", kinematics);
+        "未知的非线性运动学“%s”。", kinematics);
 end
 end
 
 function [enl, Gnl] = vonKarmanStrainAndGradient(slopeModes, slope, ndof)
-%VONKARMANSTRAINANDGRADIENT 1/2 grad(w) tensor grad(w).
+%VONKARMANSTRAINANDGRADIENT 1/2 grad(w) 张量grad(w)。
 wx = slope(1);
 wy = slope(2);
 enl = [0.5*wx^2; 0.5*wy^2; wx*wy];

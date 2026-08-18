@@ -1,4 +1,4 @@
-%TEST_INTERNAL_TANGENT Compare the consistent tangent with finite differences.
+%TEST_INTERNAL_TANGENT 比较一致正切与有限差分。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -22,8 +22,8 @@ end
 
 relativeError = norm(K - Kfd, "fro") / max(1.0, norm(Kfd, "fro"));
 assert(relativeError < 2.0e-6, ...
-    "Consistent tangent finite-difference error is too large: %.3e", relativeError);
+    "一致正切有限差分误差太大：%.3e", relativeError);
 assert(norm(K - K.', "fro") / norm(K, "fro") < 1.0e-12, ...
-    "Structural tangent must be symmetric.");
+    "结构切线必须对称。");
 
-fprintf("test_internal_tangent passed. relative error = %.3e\n", relativeError);
+fprintf("test_internal_tangent 已通过。相对误差=%.3e\n", relativeError);

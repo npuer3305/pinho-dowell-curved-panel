@@ -1,12 +1,12 @@
-%VALIDATE_LITERATURE_PANELS Compare both panel models with three FE papers.
-% References:
-%   Pany (2023), Table 1 and Figs. 3-4
-%   Hashimoto et al. (2007), Fig. 4(a)
-%   Ganapathi & Varadan (1995), Fig. 2
+%VALIDATE_LITERATURE_PANELS 将两个曲板模型与三篇有限元论文进行比较。
+% 参考文献：
+% Pany（2023），表1和图。 3-4
+% Hashimoto等。 (2007)，图4(a)
+% Ganapathi 与 Varadan (1995), 图2
 %
-% Results are written to results/literature_validation.  Table values and
-% explicitly annotated figure values are exact as printed.  Graph-only
-% values carry a digitization uncertainty and are not treated as exact.
+% 结果写入results/literature_validation。  表值和
+% 明确注释的数字值与打印的完全相同。  仅图表
+% 值带有数字化不确定性，并且不被视为准确的。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -20,17 +20,17 @@ end
 orders.mMax = 6;
 orders.nMax = 4;
 orders.dowellMMax = 6;
-% Dowell Eq. (3.11) is a fixed-single-q specialization.
+% Dowell 等式(3.11) 是固定单q 特化。
 orders.dowellQMax = 1;
 
-fprintf("\nPany 2023 benchmarks\n");
+fprintf("\nPany（2023）基准\n");
 pany = readtable(fullfile(dataRoot, "pany2023.csv"), ...
     "TextType", "string", "VariableNamingRule", "preserve");
 panyResults = runPanyCases(pany, orders);
 writetable(panyResults, fullfile(resultRoot, "pany2023_comparison.csv"));
 disp(compactView(panyResults));
 
-fprintf("\nHashimoto et al. 2007 benchmarks\n");
+fprintf("\nHashimoto 等（2007）基准\n");
 hashimoto = readtable(fullfile(dataRoot, "hashimoto2007_fig4a.csv"), ...
     "TextType", "string", "VariableNamingRule", "preserve");
 hashimotoResults = runStandardCases( ...
@@ -39,7 +39,7 @@ writetable(hashimotoResults, ...
     fullfile(resultRoot, "hashimoto2007_comparison.csv"));
 disp(compactView(hashimotoResults));
 
-fprintf("\nGanapathi & Varadan 1995 benchmarks\n");
+fprintf("\nGanapathi 与 Varadan（1995）基准\n");
 ganapathi = readtable(fullfile(dataRoot, "ganapathi1995_fig2.csv"), ...
     "TextType", "string", "VariableNamingRule", "preserve");
 ganapathiResults = runGanapathiCases(ganapathi, orders);
@@ -52,9 +52,9 @@ writetable(allResults, fullfile(resultRoot, "all_literature_comparison.csv"));
 summary = summarizeByPaperAndModel(allResults);
 writetable(summary, fullfile(resultRoot, "summary_by_paper_model.csv"));
 
-fprintf("\nMean absolute percentage errors (available numeric rows only)\n");
+fprintf("\n平均绝对百分比误差（仅可用数字行）\n");
 disp(summary);
-fprintf("Results written to:\n  %s\n", resultRoot);
+fprintf("结果已写入：\n  %s\n", resultRoot);
 
 function results = runPanyCases(reference, orders)
 results = emptyResultTable();
@@ -156,7 +156,7 @@ pinhoRow = resultRow( ...
     uncertainty, quality, pinhoCritical.lambda, ...
     pinhoCritical.flutterCircularFrequency, ...
     sprintf("(%d,%d)", pinhoCritical.dominantWM, ...
-    pinhoCritical.dominantWN), "exact cross-flow cylinder");
+    pinhoCritical.dominantWN), "精确展向流圆柱曲面");
 rows = [rows; pinhoRow];
 fprintf("lambda=%.3f\n", pinhoCritical.lambda);
 
@@ -170,15 +170,15 @@ if benchmark.dowellTransverseSupported
         uncertainty, quality, dowellCritical.lambda, dowellOmega, ...
         sprintf("(%d,%d)", dowellCritical.dominantM, ...
         dowellCritical.dominantQ), ...
-        "shallow-shell Airy; " ...
-        + string(benchmark.dowell.inplaneCondition) + " membrane");
+        "浅壳 Airy；面内膜力闭合=" ...
+        + string(benchmark.dowell.inplaneCondition));
     rows = [rows; dowellRow];
     fprintf(" lambda=%.3f\n", dowellCritical.lambda);
 else
     unavailable = resultRow( ...
         paperName, caseId, "Dowell-Airy", benchmark, lambdaReference, ...
         uncertainty, quality, NaN, NaN, "-", ...
-        "not available: Dowell sine model cannot impose this transverse BC");
+        "不可用：Dowell 正弦模型不能施加该横向边界条件");
     rows = [rows; unavailable];
 end
 end
@@ -206,9 +206,9 @@ end
 function options = searchOptions(lambdaReference)
 options.lambdaMin = 0.0;
 if lambdaReference < 3000.0
-    % Deep-shell cases can differ from a digitized curve by well over
-    % 100%; keep searching so a disagreement is reported numerically
-    % rather than as an artificial "not found".
+    % 深壳案例可能与数字化曲线相差很多
+    % 100%；继续搜索，以便以数字形式报告分歧
+    % 而不是人为的“未找到”。
     options.lambdaMax = max(2000.0, 3.25*lambdaReference+250.0);
 else
     options.lambdaMax = 1.35*lambdaReference+250.0;

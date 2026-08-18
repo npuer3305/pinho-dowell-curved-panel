@@ -1,4 +1,4 @@
-%TEST_AZZOUZ_AERO_SCALING Verify lambda and sqrt(lambda) matrix scaling.
+%TEST_AZZOUZ_AERO_SCALING 验证 lambda 和 sqrt(lambda) 矩阵缩放。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -20,4 +20,4 @@ assert(norm(model400Scaled.Ca - model400.Ca, "fro") ...
 assert(norm(model400Scaled.Fcurv - model400.Fcurv) ...
     / norm(model400.Fcurv) < 1.0e-12);
 
-fprintf("test_azzouz_aero_scaling passed.\n");
+fprintf("test_azzouz_aero_scaling 已通过。\n");

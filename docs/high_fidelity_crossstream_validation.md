@@ -171,11 +171,9 @@ G_{12}=0.6\ {\rm GPa},\quad G_{13}=0.5\ {\rm GPa},
 
 ## 8. 文献
 
-1. H. Liu et al., “Nonlinear aero-thermo-elastic analysis of multi-bay
-   composite curved panels in cross-stream supersonic flow,”
-   *Aerospace Science and Technology*, 177 (2026) 112902.
-2. X. An, B. C. Khoo, Y. Cui, “Nonlinear aeroelastic analysis of curved
-   laminated composite panels,” *Composite Structures*, 179 (2017) 377–414.
-3. D. de Dominicis, C. Riso, “Limit-Cycle Oscillation Prediction in
-   Supersonic Panels Using Pre-Flutter Transient Responses,”
-   AIAA SciTech Forum, 2024, DOI: 10.2514/6.2024-0190.
+1. H. Liu 等，《展向超声速流中多舱复合材料曲板的非线性气动热弹性分析》，
+   *航空航天科学与技术*，177（2026），112902。
+2. X. An、B. C. Khoo、Y. Cui，《曲面层压复合材料板的非线性气动弹性分析》，
+   *复合结构*，179（2017），377–414。
+3. D. de Dominicis、C. Riso，《利用颤振前瞬态响应预测超声速壁板的极限环振荡》，
+   AIAA 科技论坛，2024，DOI：10.2514/6.2024-0190。

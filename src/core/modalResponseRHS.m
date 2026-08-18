@@ -1,5 +1,5 @@
 function dydt = modalResponseRHS(~, y, reduced)
-%MODALRESPONSERHS Shifted cubic modal equations for explicit integration.
+%MODALRESPONSERHS 用于显式积分的平移三次模态方程。
 
 r = reduced.ndof;
 x = y(1:r);

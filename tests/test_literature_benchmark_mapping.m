@@ -1,4 +1,4 @@
-%TEST_LITERATURE_BENCHMARK_MAPPING Geometry and boundary translations.
+%TEST_LITERATURE_BENCHMARK_MAPPING 几何和边界平移。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -36,4 +36,4 @@ assert(all(bench.pinho.ritz.boundary.u.xi2 == ["S", "S"]));
 assert(all(bench.pinho.ritz.boundary.v.xi1 == ["S", "S"]));
 assert(all(bench.pinho.ritz.boundary.v.xi2 == ["S", "S"]));
 
-fprintf("test_literature_benchmark_mapping passed.\n");
+fprintf("test_literature_benchmark_mapping 已通过。\n");

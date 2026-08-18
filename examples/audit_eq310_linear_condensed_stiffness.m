@@ -1,22 +1,16 @@
-%% Audit Dowell Eq. (3.10) linear closure against Pinho static condensation
-% This script performs three independent checks for the cross-stream
-% parabolic SSSS panel:
-%   1) the linear terms of Eq. (3.10a,b) are evaluated from their closed
-%      form and compared with the coefficients stored by the Dowell code;
-%   2) the complete Dowell transverse tangent is decomposed into bending,
-%      curvature-Airy-particular and mean-membrane-closure contributions;
-%   3) the result is compared entry by entry with
+%% 审计 Dowell 式 (3.10) 的线性闭式结果及 Pinho 静力凝聚
+% 本脚本对展向抛物线 SSSS 曲板执行三项独立检查：
+% 1) 按闭式计算式 (3.10a,b) 的线性项，并与 Dowell 程序中的系数比较；
+% 2) 将完整的 Dowell 横向切线分解为弯曲、曲率 Airy 特解和平均膜力贡献；
+% 3) 将其与有量纲 Pinho 壳模型静力凝聚得到的
 %
-%          Kww_cond = Kww - Kwi*(Kii\Kiw)
+% Kww_cond = Kww - Kwi*(Kii\Kiw)
 %
-%      from the dimensional Pinho shell model, after conversion to the
-%      nondimensional Dowell modal-force normalization.
+% 逐模态比较，并统一换算到 Dowell 的无量纲模态力归一化。
 %
-% The "sine" Pinho basis sets u=v=0 on all four edges.  The "navier"
-% basis restrains only the in-plane displacement normal to each edge and
-% permits tangential sliding.  Neither condition is identical to Dowell's
-% average in-plane constraints in Eq. (3.7); both are reported so that
-% this modelling difference is visible rather than hidden.
+% "sine" Pinho 基在四条边上均令 u=v=0；"navier" 基仅约束各边
+% 法向的面内位移，并允许切向滑动。二者均不完全等同于 Dowell
+% 式 (3.7) 的平均面内约束，因此同时给出结果以明确展示建模差异。
 
 clear; close all; clc;
 
@@ -134,9 +128,8 @@ for caseId = 1:numel(HOverHList)
     end
 end
 
-% Repeat H/h=1.25 with the single-q restriction used in Dowell's original
-% Eq. (3.9).  This separates the original single-q formulation from the
-% later multi-q code extension.
+% 在 H/h=1.25 时重复采用 Dowell 原文式 (3.9) 的单 q 限制，
+% 以区分原始单 q 公式和后续程序中的多 q 扩展。
 HOverH = detailH;
 mMax = 7;
 dowellSingleQ = buildDowellCase(carrier, HOverH, mMax, 1);
@@ -159,10 +152,9 @@ for basisId = 1:numel(basisKinds)
         decompositionSingleQ.K, KpinhoSingleQ);
 end
 
-% Pinho requires an in-plane trial space rich enough to relax a selected
-% transverse mode.  Since the present implementation uses the same
-% (mMax,nMax) carrier for u, v and w, compare the Dowell q=1 block with
-% the q=1 principal block of increasingly rich Pinho carriers.
+% Pinho 需要足够丰富的面内试函数空间，使所选横向模态能够充分松弛。
+% 当前实现对 u、v、w 使用相同的 (mMax,nMax) 父空间，因此将 Dowell
+% 的 q=1 刚度块与逐步富集的 Pinho 父空间中对应的 q=1 主子块比较。
 nEnrichment = [1; 3; 5; 7];
 enrichmentConvergence = table();
 for basisId = 1:numel(basisKinds)
@@ -206,16 +198,16 @@ writetable(enrichmentConvergence, fullfile(outputDir, ...
 save(fullfile(outputDir, "audit_workspace.mat"), ...
     "summary", "eq310Audit", "enrichmentConvergence", "carrier");
 
-fprintf("\nEq. (3.10) linear closed-form audit:\n");
-fprintf("  max |Rx(code)-Rx(closed)| = %.3e\n", ...
+fprintf("\n式 (3.10) 线性闭式结果审计：\n");
+fprintf("  max |Rx(程序)-Rx(闭式)| = %.3e\n", ...
     max(abs(eq310Audit.RxAbsoluteError)));
-fprintf("  max |Ry(code)-Ry(closed)| = %.3e\n", ...
+fprintf("  max |Ry(程序)-Ry(闭式)| = %.3e\n", ...
     max(abs(eq310Audit.RyAbsoluteError)));
-fprintf("\nDowell versus statically condensed Pinho Kww:\n");
+fprintf("\nDowell 与静力凝聚后的 Pinho Kww：\n");
 disp(summary);
-fprintf("\nPinho spanwise carrier enrichment, q=1 stiffness block:\n");
+fprintf("\nPinho 展向基函数富集：q=1 刚度块：\n");
 disp(enrichmentConvergence);
-fprintf("Results written to %s\n", outputDir);
+fprintf("结果已写入：%s\n", outputDir);
 
 function carrier = referenceCarrier()
 carrier.domain.a = 1.0;
@@ -279,7 +271,7 @@ Kww = model.Ks(transverse, transverse);
 singularValues = svd(Kii);
 if singularValues(end) <= 1.0e-12*singularValues(1)
     error("audit_eq310:singularKii", ...
-        "Pinho in-plane tangent is numerically singular.");
+        "Pinho 面内切线矩阵在数值上奇异。");
 end
 schurReduction = Kwi*(Kii\Kiw);
 K = Kww-schurReduction;
@@ -392,7 +384,7 @@ if normalization == 0.0
 end
 matrices = {Kdowell/normalization, Kpinho/normalization, ...
     (Kdowell-Kpinho)/normalization};
-titles = ["Dowell / max|K_P|", "Pinho condensed / max|K_P|", ...
+titles = ["Dowell / max|K_P|", "Pinho 凝聚 / max|K_P|", ...
     "(Dowell-Pinho) / max|K_P|"];
 fig = figure("Color", "w", "Visible", "off", ...
     "Position", [100, 100, 1400, 420]);
@@ -411,7 +403,7 @@ for k = 1:3
         xtickangle(ax, 90);
     end
 end
-title(layout, "Modewise transverse stiffness, "+tag, ...
+title(layout, "模态横向刚度，"+tag, ...
     "Interpreter", "none");
 exportgraphics(fig, fullfile(outputDir, ...
     "matrix_heatmap_"+tag+".png"), "Resolution", 220);

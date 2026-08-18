@@ -1,8 +1,8 @@
 function continuation = solvePinhoStaticAtLambda(referenceModel, targetLambda, options)
-%SOLVEPINHOSTATICATLAMBDA Static equilibrium by adaptive lambda continuation.
-% Direct Newton iteration from q=0 can fail when the initial-curvature
-% piston load is large.  This routine follows the same equilibrium branch
-% from a lower lambda and halves the load step whenever Newton fails.
+%SOLVEPINHOSTATICATLAMBDA 通过自适应 lambda 延续实现静态平衡。
+% 当初始曲率为 q=0 时，直接牛顿迭代可能会失败
+% 活塞负荷大。  该例程遵循相同的平衡分支
+% 从较低的 lambda 开始，并且每当牛顿失效时将负载步骤减半。
 
 if nargin < 3
     options = struct();
@@ -22,7 +22,7 @@ staticOptions.maxLineSearch = readOption(options, "maxLineSearch", 12);
 
 if lambdaStart < 0.0 || lambdaStart > targetLambda
     error("solvePinhoStaticAtLambda:lambdaStart", ...
-        "lambdaStart must lie between zero and targetLambda.");
+        "lambdaStart 必须位于零和targetLambda 之间。");
 end
 
 currentLambda = lambdaStart;
@@ -30,7 +30,7 @@ currentModel = scalePinhoAerodynamics(referenceModel, currentLambda);
 current = solveStaticEquilibrium(currentModel, q, staticOptions);
 if ~current.converged
     error("solvePinhoStaticAtLambda:start", ...
-        "Static equilibrium failed at lambdaStart=%.9g.", currentLambda);
+        "静态平衡在lambdaStart=%.9g处失败。", currentLambda);
 end
 q = current.q;
 

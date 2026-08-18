@@ -1,5 +1,5 @@
 function fint = internalForceFSDT(model, q)
-%INTERNALFORCEFSDT Marguerre-vK five-parameter FSDT internal force.
+%INTERNALFORCEFSDT Marguerre-vK五参数FSDT内力。
 q = q(:);
 fint = zeros(model.ndof, 1);
 for iq = 1:numel(model.qp)

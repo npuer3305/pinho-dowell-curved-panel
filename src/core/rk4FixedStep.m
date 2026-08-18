@@ -13,7 +13,7 @@ validateattributes(dt, {'numeric'}, {'real', 'finite', 'scalar', 'positive'});
 t0 = tspan(1);
 tEnd = tspan(2);
 if tEnd <= t0
-    error("rk4FixedStep:tspan", "tspan(2) must be greater than tspan(1).");
+    error("rk4FixedStep:tspan", "tspan(2) 必须大于tspan(1)。");
 end
 
 duration = tEnd - t0;
@@ -22,7 +22,7 @@ timeMismatch = abs(nSteps * dt - duration);
 timeTolerance = 100.0 * eps(max([abs(t0), abs(tEnd), duration, 1.0]));
 if nSteps < 1 || timeMismatch > timeTolerance
     error("rk4FixedStep:stepAlignment", ...
-        "The time interval must be an integer multiple of dt. Got duration=%.16g and dt=%.16g.", ...
+        "积分时长必须为 dt 的整数倍；当前时长=%.16g，dt=%.16g。", ...
         duration, dt);
 end
 
@@ -50,7 +50,7 @@ for k = 1:nSteps
     yNext = yk + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
     if any(~isfinite(yNext))
         error("rk4FixedStep:nonfinite", ...
-            "Non-finite state encountered at step %d (t=%.6g s). Reduce cfg.time.dt or check the model parameters.", ...
+            "第 %d 步（t=%.6g s）出现非有限状态。请减小 cfg.time.dt 或检查模型参数。", ...
             k, t(k + 1));
     end
 

@@ -1,13 +1,13 @@
-%% Validate dry natural frequencies of the Dowell-Airy and Pinho models
-% This script deliberately removes aerodynamic loading, damping and static
-% deformation.  It checks:
-%   1. the exact SSSS Kirchhoff-plate spectrum shared by both models;
-%   2. the CCCC square-plate fundamental parameter for Pinho;
-%   3. Azzouz's independent finite-element result for a streamwise-curved
-%      SSSS panel at H/h=1;
-%   4. the difference between both models as curvature is increased while
-%      all dimensional parameters and essential boundary conditions are
-%      kept fixed.
+%% 验证 Dowell–Airy 与 Pinho 模型的干态固有频率
+% 该脚本故意消除了空气动力载荷、阻尼和静态
+% 变形。  它检查：
+% 1. 两个模型共享的精确SSSS基尔霍夫板光谱；
+% 2. Pinho的CCCC方盘基本参数；
+% 3. Azzouz流向曲线的独立有限元结果
+% SSSS 曲板，H/h=1；
+% 4. 两种模型之间的差异随着曲率的增加而增加
+% 所有尺寸参数和基本边界条件均为
+% 保持固定。
 
 clear; close all; clc;
 
@@ -21,7 +21,7 @@ end
 
 inch = 0.0254;
 
-%% 1. Flat SSSS square: exact Kirchhoff spectrum
+%% 1. 平SSSS方：精确的基尔霍夫谱
 carrier.a = 9.0*inch;
 carrier.b = carrier.a;
 carrier.h = 0.0082*inch;
@@ -60,13 +60,13 @@ writetable(flatSsss, fullfile(outputDir, ...
     "flat_ssss_analytic_comparison.csv"));
 
 assert(max(abs(flatSsss.PinhoErrorPercent)) < 0.01, ...
-    "Pinho failed the flat SSSS analytical spectrum check.");
+    "Pinho 未通过平板 SSSS 解析频谱检查。");
 assert(max(abs(flatSsss.DowellErrorPercent)) < 1.0e-9, ...
-    "Dowell failed the flat SSSS analytical spectrum check.");
+    "Dowell 未通过平板 SSSS 解析频谱检查。");
 
-%% 2. Flat CCCC square: Leissa/NASA SP-160 fundamental parameter
-% Omega = omega*a^2*sqrt(rho*h/D).  The thin square CCCC benchmark is
-% Omega_1 = 35.985 (usually rounded to 35.99).
+%% 2. 扁平CCCC方形：Leissa/NASASP-160基本参数
+% 欧米伽 = 欧米伽*a^2*sqrt(rho*h/D)。  细方CCCC基准是
+% Omega_1 = 35.985（通常四舍五入为 35.99）。
 ccccReferenceOmega = 35.985;
 ccccOrders = [4; 6; 8];
 flatCccc = table();
@@ -90,12 +90,12 @@ end
 writetable(flatCccc, fullfile(outputDir, ...
     "flat_cccc_leissa_comparison.csv"));
 assert(abs(flatCccc.errorPercent(end)) < 0.01, ...
-    "Pinho failed the flat CCCC square-plate benchmark.");
+    "Pinho 未达到平板 CCCC 方板基准的验收要求。");
 
-%% 3. Azzouz FEM: 3-D streamwise cylindrical SSSS panel, H/h=1
-% Azzouz Table 4.2:
-% a=b=12 in, h=0.04 in, E=71 GPa, nu=0.3, rho=2700 kg/m^3.
-% The 17x17 finite-element result is f1=86.2511 Hz.
+%% 3. Azzouz FEM：3-D流向圆柱形SSSS曲板，H/h=1
+% Azzouz 表4.2：
+% a=b=12 英寸，h=0.04 英寸，E=71 GPa，nu=0.3，rho=2700 kg/m^3。
+% 17x17 有限元结果为 f1=86.2511 Hz。
 azzouz.a = 12.0*inch;
 azzouz.b = azzouz.a;
 azzouz.h = 0.04*inch;
@@ -115,7 +115,7 @@ for orderId = 1:size(azzouzOrders, 1)
     errorPercent = 100.0 ...
         *(frequencyHz(1)-azzouzReferenceHz)/azzouzReferenceHz;
     model = "Pinho";
-    inplaneClosure = "pointwise-normal-restraint";
+    inplaneClosure = "逐点法线约束";
     one = table(model, oneCarrier.mMax, oneCarrier.nMax, ...
         inplaneClosure, frequencyHz(1), azzouzReferenceHz, ...
         errorPercent, 'VariableNames', {'model','mMax','nMax', ...
@@ -151,11 +151,11 @@ dowellRestrained = azzouzComparison( ...
 assert(abs(pinhoLimit.errorPercent) < 1.0);
 assert(abs(dowellRestrained.errorPercent) < 4.0);
 
-%% 4. Controlled common-SSSS curvature comparison
-% This is a model-difference diagnostic, not an external validation.
-% Pinho imposes pointwise normal in-plane restraint.  Dowell imposes its
-% average restrained-membrane closure; these coincide in the flat limit
-% but need not remain identical for curved panels.
+%% 4. 受控常见-SSSS曲率比较
+% 这是模型差异诊断，而不是外部验证。
+% Pinho 施加逐点法线面内约束。  Dowell 强加其
+% 平均限制膜闭合；这些在平坦极限上重合
+% 但对于曲板不必保持相同。
 curvatures = [0.0; 1.0; 2.0; 5.0; 7.9; 14.6; 22.5];
 commonCarrier = carrier;
 commonCarrier.mMax = 8;
@@ -183,20 +183,20 @@ end
 writetable(commonComparison, fullfile(outputDir, ...
     "common_ssss_curvature_comparison.csv"));
 
-%% Console summary
-fprintf("\nFlat SSSS: maximum error over first %d frequencies\n", count);
+%% 控制台摘要
+fprintf("\n平板 SSSS：前 %d 阶频率的最大误差\n", count);
 fprintf("  Pinho       %.3e %%\n", ...
     max(abs(flatSsss.PinhoErrorPercent)));
 fprintf("  Dowell-Airy %.3e %%\n", ...
     max(abs(flatSsss.DowellErrorPercent)));
-fprintf("Flat CCCC Pinho: Omega1=%.8f, reference=%.5f, error=%.4f %%\n", ...
+fprintf("平板 CCCC Pinho：Omega1=%.8f，参考=%.5f，误差=%.4f%%\n", ...
     flatCccc.PinhoOmega(end), ccccReferenceOmega, ...
     flatCccc.errorPercent(end));
-fprintf("Azzouz H/h=1 FEM reference: %.4f Hz\n", azzouzReferenceHz);
+fprintf("Azzouz H/h=1 FEM 参考：%.4f Hz\n", azzouzReferenceHz);
 disp(azzouzComparison);
-fprintf("Controlled common-SSSS first-frequency comparison:\n");
+fprintf("统一条件下的 SSSS 一阶频率比较:\n");
 disp(commonComparison(commonComparison.frequencyOrder == 1, :));
-fprintf("Results written to %s\n", outputDir);
+fprintf("结果已写入：%s\n", outputDir);
 
 function cfg = makePinhoConfig( ...
         carrier, boundary, HOverH, basisKind)

@@ -1,8 +1,8 @@
 function reduced = buildModalReducedModel(model, qEquilibrium, modeCount, options)
-%BUILDMODALREDUCEDMODEL Project the shifted nonlinear system onto dry modes.
-% The nonlinear coefficients are assembled directly at quadrature points
-% after projection.  Consequently arbitrary enriched-cosine boundary
-% conditions do not require an ndof^4 full tensor.
+%BUILDMODALREDUCEDMODEL 将移动的非线性系统投影到干模态。
+% 非线性系数直接在积分点处组装
+% 投影后。  因此任意富集余弦边界
+% 条件不需要 ndof^4 全张量。
 
 if nargin < 2 || isempty(qEquilibrium)
     qEquilibrium = zeros(model.ndof, 1);
@@ -22,7 +22,7 @@ modeFamily = lower(string(readOption(options, "modeFamily", "transverse")));
 transverseTolerance = readOption(options, "transverseTolerance", 1.0e-6);
 eigenvalueTolerance = readOption(options, "eigenvalueTolerance", 1.0e-10);
 
-% Use the conservative structural tangent to define real dry modes.
+% 使用保守结构切线来定义真实的干模态。
 Kstructural = internalTangent(model, qEquilibrium);
 settings = massConditioningSettings(model, options);
 conditioned = conditionDynamicSystem( ...
@@ -44,19 +44,19 @@ if modeFamily == "transverse"
     vectors = vectors(:, keep);
 elseif modeFamily ~= "all"
     error("buildModalReducedModel:modeFamily", ...
-        "options.modeFamily must be 'transverse' or 'all'.");
+        "options.modeFamily 必须是“横向”或“全部”。");
 end
 
 [values, order] = sort(values, "ascend");
 vectors = vectors(:, order);
 if numel(values) < modeCount
     error("buildModalReducedModel:modes", ...
-        "Only %d positive real structural modes are available.", numel(values));
+        "仅有 %d 个正实结构模态可用。", numel(values));
 end
 values = values(1:modeCount);
 Phi = vectors(:, 1:modeCount);
 
-% Joint mass normalization is more robust than normalizing columns alone.
+% 联合质量标准化比单独标准化列更稳健。
 massGram = 0.5 * (Phi.' * model.M * Phi + Phi.' * model.M.' * Phi);
 normalizer = chol(massGram);
 Phi = Phi / normalizer;
@@ -90,7 +90,7 @@ reduced.massConditioning = conditioned.diagnostics;
 end
 
 function [T2, T3] = assembleShiftedReducedTensors(model, q0, Phi)
-%ASSEMBLESHIFTEDREDUCEDTENSORS Exact cubic force in x, q=q0+Phi*x.
+%ASSEMBLESHIFTEDREDUCEDTENSORS x 中的精确立方力，q=q0+Phi*x。
 r = size(Phi, 2);
 T2 = zeros(r, r, r);
 T3 = zeros(r, r, r, r);

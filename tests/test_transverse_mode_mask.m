@@ -1,4 +1,4 @@
-%TEST_TRANSVERSE_MODE_MASK Symmetry-restricted transverse stability space.
+%TEST_TRANSVERSE_MODE_MASK 对称限制的横向稳定空间。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -38,5 +38,5 @@ catch exception
 end
 assert(failedAsExpected);
 
-fprintf("test_transverse_mode_mask passed. retained %d of %d w modes.\n", ...
+fprintf("test_transverse_mode_mask 已通过。保留 %d/%d 个 w 模态。\n", ...
     sum(symmetric.transverseModeMask), model.nMode);

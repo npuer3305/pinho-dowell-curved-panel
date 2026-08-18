@@ -2,7 +2,7 @@ function nl = precomputeNonlinearTensors(model)
 %PRECOMPUTENONLINEARTENSORS 预积分完整三参数 Green-Lagrange 非线性内力张量。
 % 对标 ShellPy 的思路：积分点上的几何、基函数和本构先固定，响应时只做
 % 张量收缩：
-%   f_int(q)=Ks*q + T2*(q,q) + T3*(q,q,q)。
+% f_int(q)=Ks*q + T2*(q,q) + T3*(q,q,q)。
 
 ndof = model.ndof;
 T2 = zeros(ndof, ndof, ndof);

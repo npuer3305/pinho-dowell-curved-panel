@@ -1,8 +1,8 @@
 function result = scanPinhoUndeformedFlutterWindows(referenceModel, options)
-%SCANPINHOUNDEFORMEDFLUTTERWINDOWS All linear q=0 stability windows.
-% This is the window-scan counterpart of
-% findPinhoUndeformedCriticalLambda and uses a relative growth tolerance
-% so dimensional high-frequency roots are not classified from round-off.
+%SCANPINHOUNDEFORMEDFLUTTERWINDOWS 所有线性 q=0 稳定窗口。
+% 这是窗口扫描的对应部分
+% findPinhoUndeformedCriticalLambda并使用相对生长容差
+% 因此，维度高频根不通过舍入进行分类。
 
 if nargin < 2
     options = struct();
@@ -19,7 +19,7 @@ relativeTolerance = readOption(options, ...
 if norm(referenceModel.Fstatic) > 1.0e-10 ...
         *max(1.0, norm(referenceModel.Ks, "fro"))
     error("scanPinhoUndeformedFlutterWindows:staticLoad", ...
-        "This scan requires an unloaded q=0 equilibrium.");
+        "该扫描需要空载 q=0 平衡。");
 end
 
 lambda = (lambdaMin:scanStep:lambdaMax).';

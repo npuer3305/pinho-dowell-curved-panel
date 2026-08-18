@@ -1,18 +1,15 @@
 function profile = makeYangLocalFlowProfile(cfg, options)
-%MAKEYANGLOCALFLOWPROFILE Local mean-flow data for Yang-Zhou-Gu piston theory.
+%MAKEYANGLOCALFLOWPROFILE 构造 Yang–Zhou–Gu 局部活塞理论的平均流数据。
 %
-% Yang, Zhou and Gu (JSV 333, 2014) obtain the steady curved-surface
-% pressure and the local q, Mach and velocity from CFD, then apply piston
-% theory to the small unsteady motion about that mean flow.  This helper
-% creates the same data interface.  Two self-contained sources are
-% provided:
+% Yang、Zhou 和 Gu（JSV 333，2014）先由 CFD 获得定常壁面压力、
+% 局部动压、马赫数与速度，再针对平均流附近的小扰动运动应用
+% 活塞理论。本函数构造与此过程一致的数据接口，并提供两种来源：
 %
-%   "uniform"       exact flat/uniform-flow verification limit;
-%   "tangentWedge" engineering shock-expansion estimate for a 2-D
-%                  streamwise surface.
+% “uniform”：用于平板/均匀流极限的精确验证；
+% “tangentWedge”：沿流向表面的二维工程激波—膨胀估算。
 %
-% A strict Yang reproduction should replace the engineering profile by
-% CFD-exported fields having the same normalized fields documented below.
+% 若要严格复现 Yang 模型，应使用 CFD 提取场替换工程剖面；
+% CFD 数据需采用下文记录的相同归一化字段。
 
 if nargin < 2
     options = struct();
@@ -31,11 +28,11 @@ validateattributes(compressionSlopeSign, {'numeric'}, ...
     {'real','finite','scalar','nonzero'});
 if ~isfield(cfg, "aero") || ~cfg.aero.enabled
     error("makeYangLocalFlowProfile:aero", ...
-        "cfg.aero must describe an enabled supersonic flow.");
+        "cfg.aero 必须描述启用的超音速流。");
 end
 if cfg.aero.Mach <= 1.0
     error("makeYangLocalFlowProfile:mach", ...
-        "Yang local piston theory requires a supersonic local mean flow.");
+        "Yang 局部活塞理论需要超音速局部平均流。");
 end
 
 aero = normalizeReferenceFlow(cfg.aero, gamma);
@@ -75,26 +72,26 @@ switch source
         end
     otherwise
         error("makeYangLocalFlowProfile:source", ...
-            "Unsupported local mean-flow source '%s'.", source);
+            "不支持局部平均流来源“%s”。", source);
 end
 
 localMach = aero.Mach*machRatio;
 if any(localMach <= 1.0)
     error("makeYangLocalFlowProfile:localMach", ...
-        ["The engineering mean-flow profile contains local Mach <= 1. " ...
-         "Use an Euler/URANS aerodynamic model instead of local piston theory."]);
+        ["工程平均流剖面包含局部马赫数 <= 1。" ...
+         "请改用 Euler/URANS 空气动力学模型，而非局部活塞理论。"]);
 end
 betaInf = sqrt(aero.Mach^2-1.0);
 betaLocal = sqrt(localMach.^2-1.0);
 dynamicPressureRatio = pressureRatio.*(localMach/aero.Mach).^2;
 
-% Ratios multiply the uniform first-order piston slope coefficient and
-% the uniform Yang damping coefficient, respectively.
+% 比率乘以统一的一阶活塞斜率系数，
+% 分别为均匀Yang阻尼系数。
 slopeRatio = dynamicPressureRatio.*(betaInf./betaLocal).*mu;
 dampingRatio = slopeRatio./velocityRatio;
 
-% Delta-p_s divided by 2*q_inf/beta_inf.  The aerodynamic pressure sign is
-% applied only when the profile is assembled into a structural model.
+% Delta-p_s除以2*q_inf/beta_inf。  空气动力压力符号为
+% 仅当剖面组装成结构模型时应用。
 staticSlopeEquivalent = ...
     (pressureRatio-1.0)*betaInf/(gamma*aero.Mach^2);
 
@@ -127,11 +124,11 @@ profile.compressionSlopeSign = compressionSlopeSign;
 profile.isCfdMeanFlow = false;
 if source == "uniform"
     profile.qualification = ...
-        "verification-only uniform mean flow";
+        "仅验证均匀平均流";
 else
     profile.qualification = [ ...
-        "engineering tangent-wedge mean flow; replace by CFD-exported " ...
-        "fields for a strict Yang-Zhou-Gu prediction"];
+        "工程切楔平均流；若需严格复现 Yang–Zhou–Gu 模型，" ...
+        "请替换为 CFD 提取场"];
 end
 end
 
@@ -144,7 +141,7 @@ if ~isfield(aero, "soundSpeed") || isempty(aero.soundSpeed)
         aero.soundSpeed = aero.UInf/aero.Mach;
     else
         error("makeYangLocalFlowProfile:soundSpeed", ...
-            "cfg.aero.soundSpeed or UInf is required.");
+            "cfg.aero.soundSpeed 或 UInf 是必需的。");
     end
 end
 aero.UInf = aero.Mach*aero.soundSpeed;
@@ -154,7 +151,7 @@ if ~isfield(aero, "rhoInf") || isempty(aero.rhoInf)
         aero.rhoInf = 2.0*aero.dynamicPressure/aero.UInf^2;
     else
         error("makeYangLocalFlowProfile:density", ...
-            "cfg.aero.rhoInf or dynamicPressure is required.");
+            "cfg.aero.rhoInf 或 dynamicPressure 为必填项。");
     end
 end
 if ~isfield(aero, "dynamicPressure") ...
@@ -188,8 +185,8 @@ residual = thetaFromShockBeta(MachInf, betaGrid, gamma)-theta;
 crossing = find(residual(1:end-1).*residual(2:end) <= 0.0, 1, "first");
 if isempty(crossing)
     error("makeYangLocalFlowProfile:detachedShock", ...
-        ["Surface turn %.4f deg exceeds the attached weak-shock limit " ...
-         "at Mach %.4f."], theta*180.0/pi, MachInf);
+        ["表面转角 %.4f 度超过马赫数 %.4f 下的" ...
+         "附着弱激波极限。"], theta*180.0/pi, MachInf);
 end
 beta = fzero(@(value) ...
     thetaFromShockBeta(MachInf, value, gamma)-theta, ...
@@ -225,7 +222,7 @@ while prandtlMeyerNu(upperMach, gamma) < targetNu
     upperMach = 2.0*upperMach;
     if upperMach > 1.0e4
         error("makeYangLocalFlowProfile:expansion", ...
-            "Unable to bracket the Prandtl-Meyer expansion Mach number.");
+            "无法确定 Prandtl–Meyer 膨胀后的马赫数搜索区间。");
     end
 end
 Mach = fzero(@(value) ...

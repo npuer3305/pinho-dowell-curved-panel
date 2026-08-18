@@ -1,10 +1,10 @@
-%TEST_PINHO_DOWELL_RITZ Paper kinematics and Dowell-limit acceptance.
+%TEST_PINHO_DOWELL_RITZ论文运动学和Dowell-极限验收。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
 addpath(genpath(fullfile(projectRoot, "src")));
 
-% Pinho Eq. (23): the left C1 slope enrichment has unit positive slope.
+% Pinho 等式(23)：左C1斜率富集具有单位正斜率。
 cfgGeneral = defaultPanelConfig();
 cfgGeneral.ritz.mMax = 2;
 cfgGeneral.ritz.nMax = 1;
@@ -18,7 +18,7 @@ expectedY = -cfgGeneral.domain.b/32 ...
     *(etaY+1)*(5*etaY+1)*(etaY-1)^2;
 assert(abs(values.w.d1(2)-expectedY) < 1.0e-10);
 
-% Square single-mode closed forms obtained from direct Airy projection.
+% 从直接Airy投影获得的方形单模闭合形式。
 cfg = defaultPinhoDowellConfig();
 cfg.streamwiseModes = 1;
 cfg.spanwiseModes = 1;
@@ -31,8 +31,8 @@ expectedZ1111 = 1.5*(1-cfg.nu^2)*pi^4;
 assert(abs(model.coefficient.X(1,1,1)-expectedX111) < 1.0e-10);
 assert(abs(model.coefficient.Z(1,1,1,1)-expectedZ1111) < 1.0e-10);
 
-% Flat-panel canonical acceptance: N_m=8, q=1, Ca=0.01 gives the same
-% first bracketed value as calculate_dowell1970_fig2_critical_flutter_lambda.m.
+% 平板规范接受：N_m=8，q=1，Ca=0.01 给出相同的结果
+% 第一个括号内的值为calculate_dowell1970_fig2_critical_flutter_lambda.m。
 cfg = defaultPinhoDowellConfig();
 cfg.streamwiseModes = 8;
 cfg.spanwiseModes = 1;
@@ -48,5 +48,5 @@ search.tolerance = 0.5;
 critical = findPinhoDowellCriticalLambda(model, search);
 assert(abs(critical.lambda-515.0) < 1.0e-12);
 
-fprintf("test_pinho_dowell_ritz passed. flat lambda_cr = %.6g\n", ...
+fprintf("test_pinho_dowell_ritz 已通过。平板 lambda_cr = %.6g\n", ...
     critical.lambda);

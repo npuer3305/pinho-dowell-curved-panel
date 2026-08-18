@@ -1,4 +1,4 @@
-%TEST_MARGUERRE_VON_KARMAN_TANGENT Check the optional Azzouz kinematics.
+%TEST_MARGUERRE_VON_KARMAN_TANGENT 检查可选的Azzouz 运动学。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -22,12 +22,12 @@ relativeError = norm(analytic-finiteDifference) ...
     / max(norm(finiteDifference), eps);
 assert(relativeError < 2.0e-7);
 
-% Marguerre-vK nonlinear strain depends only on w.  With w=0, the
-% internal force must remain exactly linear in arbitrary u/v amplitudes.
+% Marguerre-vK 非线性应变仅取决于 w。  当 w=0 时，
+% 内力必须在任意 u/v 幅度下保持精确的线性。
 qInplane = q;
 qInplane(model.dofs.w) = 0.0;
 linearResidual = internalForce(model, qInplane) - model.Ks*qInplane;
 assert(norm(linearResidual) / max(norm(model.Ks*qInplane), eps) < 1.0e-12);
 
-fprintf("test_marguerre_von_karman_tangent passed. relative error = %.3e\n", ...
+fprintf("test_marguerre_von_karman_tangent 已通过。相对误差=%.3e\n", ...
     relativeError);

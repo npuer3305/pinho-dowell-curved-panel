@@ -1,14 +1,14 @@
 function benchmark = literatureFlutterBenchmarkConfig(spec, orders)
-%LITERATUREFLUTTERBENCHMARKCONFIG Map one literature case to both models.
-% Required spec fields:
-%   boundaryModel, aOverB, aOverH, HOverH, Mach, dampingParameter
-% Optional fields:
-%   nu, E, rho, dowellInplaneCondition, lambdaReference
+%LITERATUREFLUTTERBENCHMARKCONFIG 将一个文献案例映射到两个模型。
+% 必填规格字段：
+% boundaryModel、aOverB、aOverH、HOverH、马赫、dampingParameter
+% 可选字段：
+% nu、E、rho、dowellInplaneCondition、lambdaReference
 %
-% boundaryModel is one of:
+% boundaryModel 是以下之一：
 %   SSSS, CCSS, SSCC, CCCC,
-%   HASHIMOTO_SSSS (Nx=0,v=0 on x edges; Ny=0,u=0 on y edges),
-%   GANAPATHI_SSSS (u=v=w=0 on all edges).
+% HASHIMOTO_SSSS（x 边上 Nx=0,v=0；y 边上 Ny=0,u=0），
+% GANAPATHI_SSSS（所有边上 u=v=w=0）。
 
 if nargin < 2
     orders = struct();
@@ -29,8 +29,8 @@ young = readOption(spec, "E", 210.0e9);
 density = readOption(spec, "rho", 7800.0);
 lambdaReference = readOption(spec, "lambdaReference", 100.0);
 
-% A one-metre streamwise carrier keeps the equations dimensional while
-% preserving all nondimensional literature parameters.
+% 一米的流向载体保持方程的维度，同时
+% 保留所有无量纲文献参数。
 a = 1.0;
 b = a/aOverB;
 h = a/aOverH;
@@ -65,7 +65,7 @@ pinho.aero.dynamicPressure = lambdaReference*abd.D(1, 1)*beta ...
 pinho.structural.zeta = 0.0;
 pinho.loads.pressure = 0.0;
 pinho.loads.thermalResultants = [0.0; 0.0; 0.0];
-pinho.reference.name = "Literature-matched Pinho enriched model";
+pinho.reference.name = "与文献参数匹配的 Pinho 富集模型";
 pinho.reference.boundaryPreset = pinhoBoundaryName;
 pinho.reference.HOverH = riseOverThickness;
 pinho.reference.lambda = lambdaReference;
@@ -119,15 +119,15 @@ end
 radiusMagnitude = (0.25*chord^2+rise^2)/(2.0*abs(rise));
 surface.kind = "cylindrical";
 surface.axis = "xi2";
-% Negative radius places the panel centre above its two spanwise edges.
+% 负半径将曲板中心置于其两个展开方向边缘之上。
 surface.radius = -sign(rise)*radiusMagnitude;
 end
 
 function [boundary, name] = pinhoBoundaryDefinition(boundaryModel)
 if boundaryModel == "HASHIMOTO_SSSS"
     boundary = baseBoundary();
-    % Hashimoto et al. Eqs. (14)-(15): v=0 and Nx=0 on x edges;
-    % u=0 and Ny=0 on y edges.  Force conditions are natural.
+    % Hashimoto 等式 (14)–(15)：x边上v=0且Nx=0；
+    % y 边上 u=0 且 Ny=0。  力的条件是自然的。
     boundary.u.xi1 = ["F", "F"];
     boundary.u.xi2 = ["S", "S"];
     boundary.v.xi1 = ["S", "S"];
@@ -139,10 +139,10 @@ elseif boundaryModel == "GANAPATHI_SSSS"
     boundary.u.xi2 = ["S", "S"];
     boundary.v.xi1 = ["S", "S"];
     boundary.v.xi2 = ["S", "S"];
-    % Ganapathi & Varadan (1995), Eq. (12): in addition to
-    % u=v=w=0, theta_y=0 on x=+-a and theta_x=0 on y=+-b.
-    % These rotation constraints do not affect the three-field KL branch,
-    % but they are essential when the five-field FSDT branch is selected.
+    % Ganapathi 与 Varadan（1995）式 (12)：除了
+    % u=v=w=0，在 x=+-a 上theta_y=0，在 y=+-b 上theta_x=0。
+    % 这些旋转约束不影响三场KL分支，
+    % 但当选择五字段FSDT分支时，它们是必需的。
     boundary.thetaY.xi1 = ["S", "S"];
     boundary.thetaX.xi2 = ["S", "S"];
     name = "GANAPATHI_SSSS";
@@ -151,7 +151,7 @@ elseif ismember(boundaryModel, ["SSSS", "CCSS", "SSCC", "CCCC"])
     name = boundaryModel;
 else
     error("literatureFlutterBenchmarkConfig:boundary", ...
-        "Unsupported literature boundary '%s'.", boundaryModel);
+        "不支持文献给出的边界条件“%s”。", boundaryModel);
 end
 end
 
@@ -171,7 +171,7 @@ end
 function value = readRequired(s, name)
 if ~isfield(s, name) || isempty(s.(name))
     error("literatureFlutterBenchmarkConfig:missing", ...
-        "spec.%s is required.", name);
+        "缺少必需的配置字段“%s”。", name);
 end
 value = s.(name);
 end

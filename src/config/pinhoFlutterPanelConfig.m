@@ -1,13 +1,11 @@
 function cfg = pinhoFlutterPanelConfig(boundaryPreset, HOverH, lambda, mMax, nMax)
-%PINHOFLUTTERPANELCONFIG Pinho enriched-Ritz nonlinear flutter configuration.
-% boundaryPreset uses the edge order [xi1=0, xi1=a, xi2=0, xi2=b].
-% Each character is C (clamped), S (simply supported), F (free), or
-% R (transverse displacement free, rotation restrained).  Examples:
-% "SSSS", "CCCC", and "CFFF".
+%PINHOFLUTTERPANELCONFIG Pinho 富集 Ritz 非线性颤振配置。
+% boundaryPreset 的边界顺序为 [xi1=0, xi1=a, xi2=0, xi2=b]。
+% 每个字符可取 C（固支）、S（简支）、F（自由）或
+% R（横向位移自由、转角约束），例如 "SSSS"、"CCCC"、"CFFF"。
 %
-% A struct may be supplied instead of a four-character preset to set
-% cfg.ritz.boundary directly.  This is the escape hatch for independent
-% u/v/w edge conditions.
+% 也可以传入结构体，直接设置 cfg.ritz.boundary，从而分别指定
+% u、v、w 在各边上的约束。
 
 if nargin < 1 || isempty(boundaryPreset)
     boundaryPreset = "SSSS";
@@ -36,9 +34,8 @@ validateattributes(nMax, {'numeric'}, ...
 
 cfg = defaultPanelConfig();
 
-% Same dimensional carrier used by the Dowell/Azzouz acceptance case.
-% The equations remain dimensional; lambda is converted to physical
-% pressure only at the aerodynamic assembly boundary.
+% 使用与 Dowell/Azzouz 验收算例相同的有量纲参数载体。
+% 方程保持有量纲形式，仅在气动力装配处将 lambda 转换为物理动压。
 cfg.domain.a = 12.0 * 0.0254;
 cfg.domain.b = 12.0 * 0.0254;
 cfg.material.h = 0.04 * 0.0254;
@@ -47,9 +44,9 @@ cfg.material.nu = 0.30;
 cfg.material.rho = 2700.0;
 cfg.material.ABD = [];
 
-% Azzouz Eq. (4.1): w0=-0.5*(x-a/2)^2/Rx.  With the centre chosen as
-% zero, the edges lie at -H; hence the signed parabolic Hx is negative
-% for the positive height-rise H/h used in Fig. 4.33.
+% Azzouz 式 (4.1)：w0=-0.5*(x-a/2)^2/Rx。取中心挠度为零时，
+% 两侧边界位于 -H；因此对于图 4.33 中定义为正值的 H/h，
+% 此处有符号抛物线参数 Hx 取负值。
 cfg.surface.kind = "parabolic";
 cfg.surface.Hx = -HOverH * cfg.material.h;
 cfg.surface.Hy = 0.0;
@@ -69,8 +66,8 @@ end
 cfg.quad.nx = max(16, 2 * mMax + 4);
 cfg.quad.ny = max(16, 2 * nMax + 4);
 
-% Full tensors grow as (3*mMax*nMax)^4.  Nonlinear time integration uses
-% direct quadrature projection to a small modal basis instead.
+% 完整非线性张量的规模按 (3*mMax*nMax)^4 增长；时域计算改用
+% 对小规模模态空间的直接数值积分投影。
 cfg.nonlinear.precomputeTensors = false;
 cfg.nonlinear.kinematics = "fullGreenLagrange";
 
@@ -89,7 +86,7 @@ cfg.structural.zeta = 0.0;
 cfg.loads.pressure = 0.0;
 cfg.loads.thermalResultants = [0.0; 0.0; 0.0];
 
-cfg.reference.name = "Pinho enriched-Ritz nonlinear curved-panel flutter";
+cfg.reference.name = "Pinho 富集 Ritz 非线性曲板颤振";
 cfg.reference.boundaryPreset = presetName;
 cfg.reference.edgeOrder = ["xi1=0", "xi1=a", "xi2=0", "xi2=b"];
 cfg.reference.HOverH = HOverH;
@@ -98,14 +95,14 @@ cfg.reference.Ca = cfg.aero.nondimDampingParameter;
 end
 
 function [boundary, preset] = boundaryFromPreset(boundaryPreset)
-%BOUNDARYFROMPRESET Convert physical edge labels into field constraints.
+%BOUNDARYFROMPRESET 将物理边缘标签转换为字段约束。
 preset = upper(char(string(boundaryPreset)));
 if numel(preset) ~= 4 || any(~ismember(preset, 'CSFR'))
     error("pinhoFlutterPanelConfig:boundaryPreset", ...
-        "Boundary preset must contain four C/S/F/R characters.");
+        "边界预设必须包含四个 C/S/F/R 字符。");
 end
 
-% C0 codes: S constrains that displacement component; F leaves it free.
+% C0 边界代码：S 约束相应位移分量，F 表示自由。
 uCodes = repmat('F', 1, 4);
 vCodes = repmat('F', 1, 4);
 thetaXCodes = repmat('F', 1, 4);
@@ -121,12 +118,11 @@ for edge = 1:4
             thetaYCodes(edge) = 'S';
             wCodes(edge) = "C";
         case 'S'
-            % A simply supported edge restrains its in-plane normal
-            % displacement, but permits tangential sliding.
+            % 简支边约束面内法向位移，但允许切向滑动。
             if edge <= 2
                 uCodes(edge) = 'S';
-                % w=0 along an xi1 edge makes its tangential xi2 slope
-                % zero; thetaY is the corresponding FSDT rotation.
+                % xi1 边上的 w=0 同时使切向 xi2 斜率为零；
+                % thetaY 是相应的 FSDT 转角。
                 thetaYCodes(edge) = 'S';
             else
                 vCodes(edge) = 'S';

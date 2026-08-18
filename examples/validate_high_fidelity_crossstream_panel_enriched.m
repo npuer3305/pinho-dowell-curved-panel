@@ -1,11 +1,11 @@
-%% Validate the enriched-cosine Pinho model against cross-stream FSI data
-% Two boundary interpretations are kept separate:
-%   defaultSliding  : SSSS restrains normal in-plane displacement only;
-%   immovableEdges  : u=v=0 on every edge, matching the sine benchmark.
+%% 根据展向FSI数据验证富集余弦Pinho模型
+% 两种边界解释是分开的：
+% defaultSliding : SSSS 仅限制正常面内位移；
+% immovableEdges：每条边上的 u=v=0，与正弦基准匹配。
 %
-% The first convergence study checks whether a discrepancy is caused by
-% truncation.  The second sweep compares both enriched variants with the
-% de Dominicis/Riso values used by Liu et al. (2026), Fig. 4.
+% 第一个收敛研究检查差异是否是由以下原因引起的
+% 截断。  第二次扫描将两个富集变体与
+% de Liu等人使用的Dominicis/Riso值。 （2026），图 4。
 
 clear; close all; clc;
 
@@ -44,7 +44,7 @@ for boundaryId = 1:numel(boundaryKinds)
     one.lambdaReference = repmat(referenceLambdaAtH, height(one), 1);
     one.errorPercent = 100*(one.lambda/referenceLambdaAtH-1);
     convergenceRows = [convergenceRows; one]; %#ok<AGROW>
-    fprintf("\n%s convergence status: %s\n", ...
+    fprintf("\n%s收敛状态：%s\n", ...
         boundaryKind, result.status);
     disp(one(:, {'boundaryKind','mMax','nMax','lambda', ...
         'errorPercent','relativeLambdaChange','rawMassRcond', ...
@@ -87,15 +87,15 @@ for boundaryId = 1:numel(boundaryKinds)
             'frequencyHz','rawMassRcond','scaledMassRcond', ...
             'retainedRank','originalRank','dominantWM','dominantWN'});
         sweepRows = [sweepRows; row]; %#ok<AGROW>
-        fprintf("%s H/h=%g: lambda_cr=%.6f, error=%+.4f%%\n", ...
+        fprintf("%s H/h=%g: lambda_cr=%.6f，误差=%+.4f%%\n", ...
             boundaryKind, HOverH(i), lambdaModel, errorPercent);
     end
 end
 writetable(sweepRows, fullfile(outputDir, ...
     "enriched_crossstream_flutter_comparison.csv"));
 
-% The sine values are the already validated results from the companion
-% example.  Reading them avoids repeating a separate sine solve.
+% 正弦值是同伴已经验证的结果
+% 示例。  读取它们可以避免重复单独的正弦求解。
 sineFile = fullfile(projectRoot, "results", ...
     "high_fidelity_crossstream_validation", ...
     "critical_flutter_comparison.csv");
@@ -121,15 +121,15 @@ plot(sweepRows.HOverH(immovable), sweepRows.lambdaModel(immovable), ...
 grid on; box on;
 xlabel("H/h");
 ylabel("\lambda_{cr}");
-legendEntries = "reference";
+legendEntries = "参考值";
 if all(isfinite(lambdaSine))
-    legendEntries(end+1) = "Pinho sine, immovable";
+    legendEntries(end+1) = "Pinho 正弦基，面内不可移动";
 end
 legendEntries(end+1:end+2) = [ ...
-    "enriched, default sliding", ...
-    "enriched, immovable"];
+    "富集基，默认滑移", ...
+    "富集基，面内不可移动"];
 legend(legendEntries, "Location", "northwest");
-title("Cross-stream curved SSSS panel: basis and boundary effects");
+title("展向弯曲 SSSS 曲板：基函数与边界效应");
 exportgraphics(fig, fullfile(outputDir, ...
     "enriched_crossstream_flutter_comparison.png"), ...
     "Resolution", 220);
@@ -138,7 +138,7 @@ close(fig);
 disp(sweepRows(:, {'HOverH','boundaryKind','lambdaReference', ...
     'lambdaModel','errorPercent','rawMassRcond', ...
     'scaledMassRcond','retainedRank','originalRank'}));
-fprintf("\nResults written to %s\n", outputDir);
+fprintf("\n结果已写入：%s\n", outputDir);
 
 function cfg = makeEnrichedCase(HOverH, mMax, nMax, boundaryKind)
 cfg = pinhoFlutterPanelConfig("SSSS", HOverH, 100.0, mMax, nMax);
@@ -163,7 +163,7 @@ if boundaryKind == "immovableEdges"
     cfg.ritz.boundary.v.xi1 = allSupported;
     cfg.ritz.boundary.v.xi2 = allSupported;
 elseif boundaryKind ~= "defaultSliding"
-    error("Unknown enriched boundary kind '%s'.", boundaryKind);
+    error("未知的富集边界类型“%s”。", boundaryKind);
 end
 
 cfg.quad.nx = max(20, 2*mMax+4);

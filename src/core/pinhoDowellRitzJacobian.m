@@ -1,5 +1,5 @@
 function J = pinhoDowellRitzJacobian(model, A, lambda)
-%PINHODOWELLRITZJACOBIAN Exact displacement Jacobian of the modal RHS.
+%PINHODOWELLRITZJACOBIAN 模态RHS 的精确位移雅可比行列式。
 
 if nargin < 3 || isempty(lambda)
     lambda = model.cfg.lambda;

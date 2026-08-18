@@ -1,8 +1,8 @@
-%% Dry natural-frequency validation against de Dominicis--Riso and Liu
-% Only structural free-vibration data are compared here.  The LCO dominant
-% frequencies in Liu et al. Fig. 4 and the band-pass filter frequencies in
-% de Dominicis--Riso Table 8 are aeroelastic response frequencies, not dry
-% natural frequencies, and are deliberately excluded.
+%% 针对Dominicis--Riso和Liu进行干固有频率验证
+% 这里仅比较结构自由振动数据。  LCO 占主导地位
+% Liu等中的频率图 4 中的带通滤波器频率
+% de Dominicis--Riso 表8为气动弹性响应频率，非干态
+% 一致频率，并被故意排除。
 
 clear; close all; clc;
 
@@ -14,7 +14,7 @@ if ~isfolder(outputDir)
     mkdir(outputDir);
 end
 
-%% 1. de Dominicis and Riso (2024), Table 5: isotropic SSSS flat panel
+%% 1. de Dominicis和Riso (2024)，表5：各向同性SSSS平板
 isoSSSS = baseFlatConfig("SSSS", "navier", 3);
 isoSSSS.domain.a = 2.438;
 isoSSSS.domain.b = 2.438;
@@ -31,11 +31,11 @@ isoSsssReference = [20.183; 50.458; 50.458; 80.733; 100.917; 100.917];
 isoSsssPaperRR = [20.183; 50.458; 50.458; 80.733; 100.917; 100.917];
 isoSsssPinho = drySpectrumHz(isoSSSS, "retain", 6);
 deDominicisIsoSsss = comparisonTable( ...
-    repmat("de Dominicis--Riso Table 5", 6, 1), ...
-    repmat("isotropic SSSS flat", 6, 1), isoSsssModes, ...
+    repmat("de Dominicis--Riso 表5", 6, 1), ...
+    repmat("各向同性 SSSS 平板", 6, 1), isoSsssModes, ...
     isoSsssReference, isoSsssPaperRR, isoSsssPinho);
 
-%% 2. de Dominicis and Riso (2024), Table 5: isotropic CCCC flat panel
+%% 2. de Dominicis和Riso (2024)，表5：各向同性CCCC平板
 isoCCCC = baseFlatConfig("CCCC", "enrichedCosine", 6);
 isoCCCC.domain.a = 0.500;
 isoCCCC.domain.b = 0.500;
@@ -50,11 +50,11 @@ isoCcccReference = [72.750; 148.160; 148.160; 216.860; 265.580; 266.940];
 isoCcccPaperRR = [72.336; 147.767; 147.767; 218.353; 266.635; 267.712];
 isoCcccPinho = drySpectrumHz(isoCCCC, "retain", 6);
 deDominicisIsoCccc = comparisonTable( ...
-    repmat("de Dominicis--Riso Table 5 FEM", 6, 1), ...
-    repmat("isotropic CCCC flat", 6, 1), isoCcccModes, ...
+    repmat("de Dominicis--Riso 表5 FEM", 6, 1), ...
+    repmat("各向同性 CCCC 平板", 6, 1), isoCcccModes, ...
     isoCcccReference, isoCcccPaperRR, isoCcccPinho);
 
-%% 3. de Dominicis and Riso (2024), Table 5: composite SSSS flat panel
+%% 3. de Dominicis和Riso (2024)，表5：复合材料SSSS平板
 compSSSS = baseFlatConfig("SSSS", "navier", 4);
 compSSSS.domain.a = 0.305;
 compSSSS.domain.b = 0.305;
@@ -68,11 +68,11 @@ compSsssReference = [134.273; 188.972; 325.127; 510.125; 534.190; 537.413];
 compSsssPaperRR = [134.273; 190.610; 327.666; 510.735; 537.091; 540.297];
 compSsssPinho = drySpectrumHz(compSSSS, "retain", 6);
 deDominicisCompSsss = comparisonTable( ...
-    repmat("de Dominicis--Riso Table 5 analytical", 6, 1), ...
-    repmat("composite SSSS flat [0/90/0]", 6, 1), compSsssModes, ...
+    repmat("de Dominicis--Riso 表5分析", 6, 1), ...
+    repmat("复合材料 SSSS 平 [0/90/0]", 6, 1), compSsssModes, ...
     compSsssReference, compSsssPaperRR, compSsssPinho);
 
-%% 4. de Dominicis and Riso (2024), Table 5: composite CCCC flat panel
+%% 4. de Dominicis和Riso (2024)，表5：复合材料CCCC平板
 compCCCC = baseFlatConfig("CCCC", "enrichedCosine", 10);
 compCCCC.domain.a = 0.250;
 compCCCC.domain.b = 0.250;
@@ -87,8 +87,8 @@ compCcccPaperRR = [344.330; 640.193; 775.206; 973.548];
 compCcccPinhoAll = drySpectrumHz(compCCCC, "retain", 6);
 compCcccPinho = compCcccPinhoAll(1:4);
 deDominicisCompCccc = comparisonTable( ...
-    repmat("de Dominicis--Riso Table 5 FEM", 4, 1), ...
-    repmat("composite CCCC flat 8-ply", 4, 1), compCcccModes, ...
+    repmat("de Dominicis--Riso 表5 FEM", 4, 1), ...
+    repmat("八层复合材料 CCCC 平板", 4, 1), compCcccModes, ...
     compCcccReference, compCcccPaperRR, compCcccPinho);
 
 deDominicis = [deDominicisIsoSsss; deDominicisIsoCccc; ...
@@ -96,10 +96,10 @@ deDominicis = [deDominicisIsoSsss; deDominicisIsoCccc; ...
 writetable(deDominicis, fullfile(outputDir, ...
     "dedominicis_table5_pinho_comparison.csv"));
 
-%% 5. Liu et al. (2026), Table 1: curved laminated cylindrical panels
-% Liu defines omegaBar=omega*a^2*sqrt(rho/E2)/h.  Choosing a=1, h=0.01,
-% rho=E2=1 makes the dimensional carrier especially simple while retaining
-% exactly the paper's a/h=100 and stiffness ratios.
+%% 5. Liu等。 (2026)，表 1：弯曲层压圆柱板
+% Liu定义omegaBar=omega*a^2*sqrt(rho/E2)/h。  选取a=1，h=0.01，
+% rho=E2=1 使得维度载体特别简单，同时保留
+% 正是论文中的 a/h=100 和刚度比。
 radiusOverA = [1000; 10; 5; 4];
 HOverH = [0; 1.2508; 2.5063; 3.1373];
 liuReference2Ply = [9.687; 11.831; 16.668; 19.509];
@@ -125,14 +125,14 @@ for plyCase = 1:2
     for curvatureId = 1:numel(radiusOverA)
         for orderId = 1:numel(orders)
             order = orders(orderId);
-            % Reddy's exact simply-supported shell solution uses the
-            % field-compatible Navier parity
-            %   u=cos(m*pi*x/a)sin(n*pi*y/b),
-            %   v=sin(m*pi*x/a)cos(n*pi*y/b),
-            %   w=sin(m*pi*x/a)sin(n*pi*y/b).
-            % In boundary terms, u is zero on the xi2 edges and v is zero
-            % on the xi1 edges.  This differs from the immovable-normal
-            % SSSS convention used by the Dowell/Azzouz flutter carrier.
+            % Reddy 的精确简支壳解使用
+            % 场相容Navier奇偶校验
+            % u=cos(m*pi*x/a)sin(n*pi*y/b),
+            % v=sin(m*pi*x/a)cos(n*pi*y/b),
+            % w=sin(m*pi*x/a)sin(n*pi*y/b)。
+            % 在边界项中，xi2 边缘上的 u 为零，v 为零
+            % 在 xi1 边缘上。  这与不动的正常情况不同
+            % SSSS Dowell/Azzouz 颤振载体使用的约定。
             cfg = baseFlatConfig("SSSS", "enrichedCosine", order);
             cfg.ritz.boundary = reddySimplySupportedBoundary( ...
                 cfg.ritz.boundary);
@@ -145,9 +145,9 @@ for plyCase = 1:2
             cfg.quad.nx = max(20, 2*order+6);
             cfg.quad.ny = max(20, 2*order+6);
             if radiusOverA(curvatureId) >= 1000
-                % Liu labels R/a=1000 as approximately flat.  Retain the
-                % stated finite radius instead of silently replacing it by
-                % an exactly flat plate.
+                % Liu 将 R/a=1000 标记为近似平坦。  保留
+                % 指定有限半径，而不是默默地将其替换为
+                % 一块完全平坦的盘子。
                 cfg.surface.kind = "cylindrical";
             else
                 cfg.surface.kind = "cylindrical";
@@ -179,19 +179,19 @@ liuFinal = liuRows(liuRows.ritzOrder == max(orders), :);
 writetable(liuFinal, fullfile(outputDir, ...
     "liu_table1_pinho_comparison.csv"));
 
-%% Console summary and acceptance diagnostics
-fprintf("\nde Dominicis--Riso (2024), Table 5:\n");
+%% 控制台摘要和验收诊断
+fprintf("\nde Dominicis--Riso (2024)，表5：\n");
 disp(deDominicis);
-fprintf("Maximum absolute error by case:\n");
+fprintf("各算例的最大绝对误差:\n");
 groups = groupsummary(deDominicis, "case", "max", "absoluteErrorPercent");
 disp(groups(:, {'case','max_absoluteErrorPercent'}));
 
-fprintf("\nLiu et al. (2026), Table 1, converged %dx%d Ritz basis:\n", ...
+fprintf("\n刘等人(2026)，表1，收敛的 %d×%d Ritz 基函数:\n", ...
     max(orders), max(orders));
 disp(liuFinal);
-fprintf("Liu maximum absolute error: %.4f %%\n", ...
+fprintf("Liu最大绝对误差：%.4f %%\n", ...
     max(abs(liuFinal.errorVsLiuPercent)));
-fprintf("Results written to %s\n", outputDir);
+fprintf("结果已写入：%s\n", outputDir);
 
 function cfg = baseFlatConfig(boundary, basisKind, order)
 cfg = pinhoFlutterPanelConfig(boundary, 0.0, 0.0, order, order);
@@ -224,7 +224,7 @@ valid = isfinite(values) & real(values) > 0.0 ...
 omega = sqrt(sort(real(values(valid))));
 if numel(omega) < count
     error("validateNaturalFrequencies:modeCount", ...
-        "Only %d positive real modes were found; %d requested.", ...
+        "仅发现%d正实模； %d 已请求。", ...
         numel(omega), count);
 end
 omega = omega(1:count);
@@ -246,7 +246,7 @@ result = table(source, caseName, mode, externalReferenceHz, paperRRHz, ...
 end
 
 function boundary = reddySimplySupportedBoundary(boundary)
-%REDDYSIMPLYSUPPORTEDBOUNDARY Navier parity used by Reddy's shell solution.
+%REDDYSIMPLYSUPPORTEDBOUNDARY Reddy 壳解采用的 Navier 奇偶性约束。
 boundary.u.xi1 = ["F", "F"];
 boundary.u.xi2 = ["S", "S"];
 boundary.v.xi1 = ["S", "S"];
@@ -256,7 +256,7 @@ boundary.w.xi2 = ["S", "S"];
 end
 
 function ABD = laminateABD(E1, E2, G12, nu12, h, anglesDeg)
-%LAMINATEABD Classical-lamination ABD in engineering-shear Voigt form.
+%LAMINATEABD 工程剪切 Voigt 形式的经典层压ABD。
 nu21 = nu12*E2/E1;
 denom = 1-nu12*nu21;
 Q11 = E1/denom;

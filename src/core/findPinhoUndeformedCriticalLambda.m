@@ -1,9 +1,9 @@
 function critical = findPinhoUndeformedCriticalLambda(referenceModel, options)
-%FINDPINHOUNDEFORMEDCRITICALLAMBDA Linear flutter of an unloaded panel.
-% This benchmark-oriented solver scans the state matrix assembled about
-% q=0.  It intentionally excludes nonlinear static continuation and is
-% therefore appropriate only when the initial-curvature aerodynamic load,
-% static pressure, and thermal load are all zero.
+%FINDPINHOUNDEFORMEDCRITICALLAMBDA 未加载曲板的线性颤动。
+% 这个面向基准的求解器扫描组装的状态矩阵
+% q=0。  它有意排除静态连续并且是
+% 因此仅当初始曲率空气动力载荷时才适用，
+% 静压、热负荷均为零。
 
 if nargin < 2
     options = struct();
@@ -29,8 +29,8 @@ validateattributes(tolerance, {'numeric'}, ...
 loadScale = max(1.0, norm(referenceModel.Ks, "fro"));
 if norm(referenceModel.Fstatic) > 1.0e-10*loadScale
     error("findPinhoUndeformedCriticalLambda:staticLoad", ...
-        ["The undeformed linear benchmark requires Fstatic=0. " ...
-         "Use findPinhoFlutterCriticalLambda for a loaded equilibrium."]);
+        ["未变形线性基准要求Fstatic=0。" ...
+         "使用findPinhoFlutterCriticalLambda 进行负载平衡。"]);
 end
 
 lowTrial = evaluate(lambdaMin);

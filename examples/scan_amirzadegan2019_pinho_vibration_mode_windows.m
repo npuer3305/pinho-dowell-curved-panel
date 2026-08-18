@@ -1,6 +1,6 @@
-%% Full flutter windows for Pinho dry-vibration-mode truncations
-% N=6 follows the uploaded study's modal truncation count.  N=12 is the
-% smallest count that was converged for the present 10x3 parent space in
+%% Pinho干振动模态截断的完整颤振区间
+% N=6 遵循上传研究的模态截断计数。  N=12 是
+% 当前 10x3 父空间收敛的最小计数
 % validate_amirzadegan2019_pinho_vibration_modes.m.
 
 clear; close all; clc;
@@ -66,7 +66,7 @@ for caseId = 1:numel(HOverH)
                 'VariableNames', {'H_over_h','vibrationModeCount'});
             allWindows = [allWindows; prefix, scan.windows]; %#ok<AGROW>
         end
-        fprintf("H/h=%4.1f, Nmode=%2d: windows=%d, first=%g, second=%g\n", ...
+    fprintf("H/h=%4.1f，Nmode=%2d：颤振区间数=%d，第一个=%g，第二个=%g\n", ...
             HOverH(caseId), modeCount, windowCount, ...
             firstOnset, secondOnset);
     end

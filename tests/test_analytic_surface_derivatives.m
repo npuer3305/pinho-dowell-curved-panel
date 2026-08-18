@@ -1,4 +1,4 @@
-%TEST_ANALYTIC_SURFACE_DERIVATIVES Exact built-in geometry derivatives.
+%TEST_ANALYTIC_SURFACE_DERIVATIVES 精确的内置几何导数。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
@@ -48,4 +48,4 @@ assert(norm(dAxis.R-d.R, inf) < 1.0e-14);
 assert(norm(dAxis.R2-d.R2, inf) < 1.0e-14);
 assert(norm(dAxis.R22-d.R22, inf) < 1.0e-14);
 
-fprintf("test_analytic_surface_derivatives passed.\n");
+fprintf("test_analytic_surface_derivatives 已通过。\n");

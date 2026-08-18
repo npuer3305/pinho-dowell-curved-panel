@@ -1,5 +1,5 @@
 function R = surfacePoint(surface, xi1, xi2, domain)
-%SURFACEPOINT Middle-surface position vector R(xi1, xi2).
+%SURFACEPOINT 中面位置矢量R(xi1, xi2)。
 % 根据曲面类型返回中面位置矢量 R=[x;y;z]。
 
 kind = lower(string(surface.kind));
@@ -30,7 +30,7 @@ switch kind
             coordinate = xi2 - 0.5 * domain.b;
         else
             error("surfacePoint:cylinderAxis", ...
-                "surface.axis must be 'xi1' or 'xi2'.");
+                "surface.axis 必须是“xi1”或“xi2”。");
         end
         radius = getFieldOr(surface, "radius", inf);
         if isinf(radius)
@@ -38,7 +38,7 @@ switch kind
         else
             if abs(coordinate) >= abs(radius)
                 error("surfacePoint:cylinderDomain", ...
-                    "Cylindrical radius must exceed half the panel chord.");
+                    "圆柱半径必须超过曲板弦长的一半。");
             end
             z = radius - sign(radius) ...
                 * sqrt(radius^2-coordinate^2);
@@ -47,17 +47,17 @@ switch kind
     case "custom"
         % 自定义曲面：由用户函数句柄直接给出 R(xi1,xi2)。
         if ~isfield(surface, "customR") || isempty(surface.customR)
-            error("surfacePoint:custom", "surface.customR must be a function handle.");
+            error("surfacePoint:custom", "surface.customR 必须是函数句柄。");
         end
         R = surface.customR(xi1, xi2);
         R = R(:);
         if numel(R) ~= 3
-            error("surfacePoint:customSize", "customR must return a 3-vector.");
+            error("surfacePoint:customSize", "customR 必须返回 3 向量。");
         end
         return;
 
     otherwise
-        error("surfacePoint:kind", "Unknown surface kind '%s'.", kind);
+        error("surfacePoint:kind", "未知的表面类型“%s”。", kind);
 end
 
 % 参数域坐标直接作为 x、y，z 由曲面方程给出。

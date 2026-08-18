@@ -1,21 +1,21 @@
 function aerodynamic = assembleYangDowellAerodynamics( ...
         cfg, modeM, modeQ)
-%ASSEMBLEYANGDOWELLAERODYNAMICS Project Yang local piston data onto sines.
+%ASSEMBLEYANGDOWELLAERODYNAMICS 项目 Yang 局部活塞数据到正弦上。
 %
-% The normalization follows the Dowell Ritz equation after division by
-% the sine-mode norm 1/4.  The profile ratios are referenced to the
-% free-stream first-order piston coefficient 2*q_inf/beta_inf.
+% 归一化遵循除以后的DowellRitz方程
+% 正弦模范数 1/4。  轮廓比参考
+% 自由流一阶活塞系数2*q_inf/beta_inf。
 
 if ~isfield(cfg, "aero") || ~isfield(cfg.aero, "localFlow") ...
         || isempty(cfg.aero.localFlow)
     error("assembleYangDowellAerodynamics:profile", ...
-        "cfg.aero.localFlow is required.");
+        "cfg.aero.localFlow 为必填项。");
 end
 profile = cfg.aero.localFlow;
 if ~isfield(profile, "referenceHOverA") ...
         || profile.referenceHOverA <= 0.0
     error("assembleYangDowellAerodynamics:hOverA", ...
-        "The local-flow profile requires a positive referenceHOverA.");
+        "局部流剖面的 referenceHOverA 必须为正值。");
 end
 
 N = numel(modeM);
@@ -70,7 +70,7 @@ aerodynamic.slope = slope;
 aerodynamic.damping = damping;
 aerodynamic.staticPerLambda = staticPerLambda;
 aerodynamic.profileQualification = readField( ...
-    profile, "qualification", "unspecified local mean flow");
+    profile, "qualification", "未指定的局部平均流");
 end
 
 function value = readField(s, name, defaultValue)

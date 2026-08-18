@@ -1,9 +1,9 @@
-%% Compare curvature-modified and Yang local piston aerodynamics
-% Both structural formulations use the same streamwise local mean-flow
-% profile.  The self-contained run uses a tangent-wedge shock-expansion
-% estimate of that profile because Yang et al. did not publish their CFD
-% field arrays.  Replace cfg.aero.localFlow by exported CFD tables for a
-% strict quantitative reproduction of the 2014 paper.
+%% 比较曲率修正和Yang局部活塞空气动力学
+% 两种结构公式都使用相同的流向局部平均流
+% 简介。  独立运行使用切线楔形冲击膨胀
+% 对该轮廓的估计，因为Yang等人。没有发表他们的CFD
+% 场数组。  将 cfg.aero.localFlow 替换为导出的 CFD 表
+% 严格量化复制2014年的论文。
 
 clear; close all; clc;
 
@@ -31,7 +31,7 @@ allWindows = table();
 onsetSummary = table();
 for caseId = 1:numel(HOverH)
     curvature = HOverH(caseId);
-    fprintf("\nYang local-piston comparison H/h=%.3g\n", curvature);
+    fprintf("\nYang 局部活塞比较，H/h=%.3g\n", curvature);
 
     pinhoCfg = yangCarrierConfig(curvature, 100.0);
     profileOptions.source = "tangentWedge";
@@ -91,7 +91,7 @@ for caseId = 1:numel(HOverH)
 end
 
 plotOnsets(outputDir, onsetSummary);
-fprintf("\nResults written to %s\n", outputDir);
+fprintf("\n结果已写入：%s\n", outputDir);
 
 function cfg = yangCarrierConfig(HOverH, lambdaReference)
 cfg = pinhoFlutterPanelConfig("SSSS", HOverH, ...
@@ -232,7 +232,7 @@ for i = 1:height(combinations)
         + combinations.aerodynamicModel(i));
 end
 xlabel('H/h');
-ylabel('First onset \lambda');
+ylabel('首次失稳 \lambda');
 grid on;
 legend('Location', 'best');
 exportgraphics(gcf, fullfile(outputDir, ...

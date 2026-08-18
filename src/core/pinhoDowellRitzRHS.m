@@ -1,5 +1,5 @@
 function acceleration = pinhoDowellRitzRHS(model, A, velocity, lambda)
-%PINHODOWELLRITZRHS Nondimensional modal acceleration.
+%PINHODOWELLRITZRHS 无量纲模态加速度。
 
 if nargin < 4 || isempty(lambda)
     lambda = model.cfg.lambda;
@@ -9,7 +9,7 @@ velocity = velocity(:);
 N = model.modeCount;
 if numel(A) ~= N || numel(velocity) ~= N
     error("pinhoDowellRitzRHS:size", ...
-        "Displacement and velocity must each contain %d entries.", N);
+        "位移和速度必须各自包含%d条目。", N);
 end
 
 coefficient = model.coefficient;

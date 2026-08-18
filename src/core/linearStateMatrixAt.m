@@ -1,5 +1,5 @@
 function [A, K, C, reduction, pencil] = linearStateMatrixAt(model, qEquilibrium, options)
-%LINEARSTATEMATRIXAT Linearized state matrix about a static equilibrium.
+%LINEARSTATEMATRIXAT 关于静态平衡的线性化状态矩阵。
 
 if nargin < 2 || isempty(qEquilibrium)
     qEquilibrium = zeros(model.ndof, 1);
@@ -27,27 +27,26 @@ elseif inplaneInertia == "retain"
     C = model.Cs + model.Ca;
 else
     error("linearStateMatrixAt:inplaneInertia", ...
-        "inplaneInertia must be 'retain' or 'neglect'.");
+        "inplaneInertia 必须取 'retain' 或 'neglect'。");
 end
 
-% Apply an optional transverse restriction after quasi-static in-plane
-% condensation.  A logical mask selects parent Ritz coordinates, whereas
-% transverseBasis maps final modal coordinates to the parent transverse
-% Ritz space (for example, mass-normalized dry vibration modes).
+% 在面内准静态凝聚后施加可选的横向空间约束。逻辑掩码用于选择
+% 父 Ritz 坐标；transverseBasis 将最终模态坐标映射到父横向
+% Ritz 空间，例如质量归一化的干态振型。
 transverseModeMask = readOption(options, "transverseModeMask", []);
 transverseBasis = readOption(options, "transverseBasis", []);
 if ~isempty(transverseModeMask) && ~isempty(transverseBasis)
     error("linearStateMatrixAt:transverseProjectionConflict", ...
-        "Use either transverseModeMask or transverseBasis, not both.");
+        "transverseModeMask 与 transverseBasis 不能同时使用。");
 end
 if ~isempty(transverseModeMask) || ~isempty(transverseBasis)
     if inplaneInertia ~= "neglect"
         error("linearStateMatrixAt:transverseProjectionInertia", ...
-            "Transverse projection requires inplaneInertia='neglect'.");
+            "横向投影要求 inplaneInertia='neglect'。");
     end
     if isfield(model.dofs, "thetaX")
         error("linearStateMatrixAt:transverseProjectionFSDT", ...
-            "Transverse projection is supported for three-field panels only.");
+            "横向投影目前仅支持三位移场曲板模型。");
     end
 end
 if ~isempty(transverseModeMask)
@@ -55,7 +54,7 @@ if ~isempty(transverseModeMask)
     if numel(transverseModeMask) ~= model.nMode ...
             || ~any(transverseModeMask)
         error("linearStateMatrixAt:transverseModeMask", ...
-            "transverseModeMask must select at least one of model.nMode modes.");
+            "transverseModeMask 必须从 model.nMode 个模态中至少选择一个。");
     end
     selector = eye(model.nMode);
     selector = selector(:, transverseModeMask);
@@ -74,12 +73,12 @@ elseif ~isempty(transverseBasis)
     if size(transverseBasis, 1) ~= model.nMode ...
             || size(transverseBasis, 2) > model.nMode
         error("linearStateMatrixAt:transverseBasisSize", ...
-            ["transverseBasis must have model.nMode rows and no more " ...
-             "than model.nMode columns."]);
+            ["transverseBasis 必须有 model.nMode 行，且列数不得超过 " ...
+             "model.nMode。"]);
     end
     if rank(transverseBasis) < size(transverseBasis, 2)
         error("linearStateMatrixAt:transverseBasisRank", ...
-            "transverseBasis columns must be linearly independent.");
+            "transverseBasis 列必须是线性无关的。");
     end
     M = transverseBasis.'*M*transverseBasis;
     K = transverseBasis.'*K*transverseBasis;
@@ -97,11 +96,10 @@ else
     reduction.transverseBasisProjectionApplied = false;
 end
 
-% The enriched C0/C1 coordinates contain displacement- and slope-like
-% functions with different physical scales.  Condition the dynamic
-% subspace in the mass inner product before forming a first-order matrix.
-% reduction.transform always maps the current dynamic coordinates back to
-% the original full u/v/w(/theta) Ritz coordinates.
+% 富集 C0/C1 坐标同时包含位移型和斜率型函数，二者物理尺度不同。
+% 在构造一阶状态矩阵之前，先在质量内积下调理动力学子空间。
+% reduction.transform 始终把当前动力学坐标映射回原始完整的
+% u/v/w(/theta) Ritz 坐标。
 unconditioned.M = M;
 unconditioned.K = K;
 unconditioned.C = C;
@@ -126,9 +124,8 @@ I = eye(n);
 pencil.A = [Z, I; -K, -C];
 pencil.B = [I, Z; Z, M];
 
-% Preserve the historical standard-state output for callers that only
-% request A.  The stability solver requests the pencil and uses QZ
-% directly, avoiding explicit M^{-1}K and M^{-1}C.
+% 为只请求 A 的调用方保留传统标准状态矩阵输出；稳定性求解器则直接
+% 使用广义矩阵束和 QZ 算法，避免显式计算 M^{-1}K 与 M^{-1}C。
 if reduction.massConditioning.enabled
     A = pencil.A;
 else

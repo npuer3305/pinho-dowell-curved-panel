@@ -1,5 +1,5 @@
-%% Compare flutter boundaries using one Pinho enriched-Ritz formulation
-% Edge order for the four-letter preset is
+%% 使用一种Pinho 富集 Ritz公式比较颤振边界
+% 四字母预设的边缘顺序是
 % [xi1=0, xi1=a, xi2=0, xi2=b].
 
 clear; close all; clc;
@@ -25,7 +25,7 @@ for i = 1:numel(boundaryPresets)
         mMax = 5;
         nMax = 5;
     elseif boundary == "SSSS"
-        % Six streamwise terms are sufficient for the flat Dowell check.
+        % 六个流向项足以进行平Dowell检查。
         mMax = 6;
         nMax = 4;
     else
@@ -55,12 +55,12 @@ end
 disp(result);
 
 figureHandle = figure( ...
-    "Name", "Pinho boundary-condition comparison", "Color", "w");
+    "Name", "Pinho 边界条件比较", "Color", "w");
 bar(categorical(result.boundary), result.lambda_critical, ...
     "FaceColor", [0.20, 0.48, 0.76]);
 grid on; box on;
-ylabel("critical nondimensional pressure \lambda_{cr}");
-title("Same Pinho model, different enriched-Ritz boundaries");
+ylabel("临界无量纲压力\lambda_{cr}");
+title("相同 Pinho 模型，不同的富集 Ritz 边界");
 
 outputDir = fullfile(projectRoot, "results", "pinho_boundary_comparison");
 if ~isfolder(outputDir)

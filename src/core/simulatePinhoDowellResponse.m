@@ -1,5 +1,5 @@
 function result = simulatePinhoDowellResponse(model, lambda, staticResult, stepFunction)
-%SIMULATEPINHODOWELLRESPONSE Fixed-step RK4 nondimensional response.
+%SIMULATEPINHODOWELLRESPONSE固定步长RK4无量纲响应。
 
 if nargin < 2 || isempty(lambda)
     lambda = model.cfg.lambda;

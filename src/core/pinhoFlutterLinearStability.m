@@ -1,8 +1,8 @@
 function stability = pinhoFlutterLinearStability(model, qEquilibrium, options)
-%PINHOFLUTTERLINEARSTABILITY Linearized stability about a static state.
-% The state contains all u/v/w Ritz coordinates.  Near-zero rigid or
-% constraint-neutral roots are reported but are excluded from the flutter
-% growth-rate decision.
+%PINHOFLUTTERLINEARSTABILITY 静态的线性化稳定性。
+% 该状态包含所有 u/v/w Ritz 坐标。  接近零刚性或
+% 报告了约束中性根，但将其排除在颤振之外
+% 增长率决定。
 
 if nargin < 2 || isempty(qEquilibrium)
     qEquilibrium = zeros(model.ndof, 1);
@@ -16,12 +16,12 @@ stabilityTolerance = readOption(options, "stabilityTolerance", 1.0e-7);
 [stateMatrix, tangent, damping, reduction, pencil] = ...
     linearStateMatrixAt(model, qEquilibrium, options);
 if reduction.massConditioning.enabled
-    % Mass whitening makes B exactly identity, for which the ordinary
-    % nonsymmetric eigensolver is more accurate than a redundant QZ call.
+    % 质量矩阵白化使B完全一致，对此普通
+    % 非对称特征求解器比冗余的QZ调用更准确。
     [vectors, values] = eig(stateMatrix);
 else
-    % If conditioning is explicitly disabled, retain a generalized state
-    % pencil and avoid explicitly forming M^{-1}K in the eigensolve.
+    % 如果显式禁用调节，则保留广义状态
+    % 铅笔并避免在特征求解中显式形成 M^{-1}K。
     [vectors, values] = eig(pencil.A, pencil.B);
 end
 eigenvalues = diag(values);
@@ -102,11 +102,11 @@ end
 
 function [displacements, residuals] = extractQuadraticDisplacements( ...
         stateVectors, eigenvalues, M, C, K)
-%EXTRACTQUADRATICDISPLACEMENTS Recover q robustly from [q;s*q].
-% QZ eigenvectors are normalized in the full state norm.  At high
-% frequency the upper q block can therefore be much smaller than the
-% velocity block and lose relative accuracy.  Evaluate both equivalent
-% representations and keep the one with the lower quadratic residual.
+%EXTRACTQUADRATICDISPLACEMENTS 从 [q;s*q] 中稳健地恢复 q。
+% QZ 特征向量在完整状态范数中标准化。  高时
+% 因此，上 q 块的频率可以比
+% 速度受阻并失去相对精度。  评估两个等价物
+% 表示并保留具有较低二次残差的表示。
 n = size(M, 1);
 nEigen = numel(eigenvalues);
 displacements = complex(zeros(n, nEigen));

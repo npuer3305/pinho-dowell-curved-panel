@@ -1,7 +1,7 @@
 function result = scanPinhoDowellFlutterWindows(model, options)
-%SCANPINHODOWELLFLUTTERWINDOWS Find all sampled Dowell stability windows.
-% The static equilibrium is continued monotonically through the complete
-% lambda interval.  See scanPinhoFlutterWindows for the sampling caveat.
+%SCANPINHODOWELLFLUTTERWINDOWS 查找所有采样的Dowell 稳定性窗口。
+% 静态平衡在整个过程中单调地持续
+% lambda 区间。  有关采样注意事项，请参阅scanPinhoFlutterWindows。
 
 if nargin < 2
     options = struct();
@@ -40,7 +40,7 @@ for i = 1:nPoint
         model, lambdaGrid(i), guess, staticOptions);
     if ~staticResult.converged
         error("scanPinhoDowellFlutterWindows:static", ...
-            "Static continuation failed at lambda=%.9g.", lambdaGrid(i));
+            "静态续接在 lambda=%.9g 处失败。", lambdaGrid(i));
     end
     stability = pinhoDowellLinearStability( ...
         model, staticResult.A, lambdaGrid(i));
@@ -53,7 +53,7 @@ for i = 1:nPoint
     dominantM(i) = stability.dominantM;
     dominantQ(i) = stability.dominantQ;
     if verbose && (i == 1 || i == nPoint || mod(i-1, progressEvery) == 0)
-        fprintf("Dowell window scan: lambda=%8.3f, growth=%+.6e, unstable=%d (%d/%d)\n", ...
+        fprintf("Dowell 颤振区间扫描：lambda=%8.3f，增长率=%+.6e，不稳定=%d（%d/%d）\n", ...
             lambdaGrid(i), growth(i), growth(i) > stabilityTolerance, i, nPoint);
     end
 end
@@ -106,7 +106,7 @@ result.status = "complete_sampled_window_scan";
                 model, mid, ALow, staticOptions);
             if ~midStatic.converged
                 error("scanPinhoDowellFlutterWindows:transitionStatic", ...
-                    "Static solve failed while refining lambda=%.9g.", mid);
+                    "细化 lambda=%.9g 时静态求解失败。", mid);
             end
             midStability = pinhoDowellLinearStability( ...
                 model, midStatic.A, mid);

@@ -1,9 +1,9 @@
 function model = buildAzzouzFSDTRitzModel(cfg)
-%BUILDAZZOUZFSDTRITZMODEL Five-parameter Marguerre-vK/FSDT Ritz model.
-% This optional branch keeps Pinho's enriched global basis and switchable
-% boundaries while matching the Azzouz structural assumptions:
-% explicit u,v,w and two normal rotations, transverse shear, Marguerre
-% initial-geometry strain, and von Karman transverse-slope nonlinearity.
+%BUILDAZZOUZFSDTRITZMODEL 五参数Marguerre-vK/FSDT Ritz模型。
+% 这个可选分支保留了Pinho富集全局基函数和可切换的
+% 边界，同时匹配Azzouz结构假设：
+% 显式 u,v,w 和两个法向旋转，横向剪切，Marguerre
+% 初始几何应变和 von Kármán 横向斜率非线性。
 
 basis = makeRitzSet(cfg.ritz.mMax, cfg.ritz.nMax, cfg.domain, cfg.ritz);
 nMode = basis.count;

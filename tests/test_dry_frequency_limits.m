@@ -1,11 +1,11 @@
-%TEST_DRY_FREQUENCY_LIMITS Exact flat-plate and Dowell-C.6 checks.
+%TEST_DRY_FREQUENCY_LIMITS 精确平板和Dowell-C.6 检查。
 clear; clc;
 
 projectRoot = fileparts(fileparts(mfilename("fullpath")));
 addpath(genpath(fullfile(projectRoot, "src")));
 
-% Dowell free-membrane dry frequencies must reduce exactly to Azzouz
-% Appendix C, Eq. (C.6).
+% Dowell 自由膜干态频率必须精确降低至Azzouz
+% 附录 C 式 (C.6)。
 cfg = defaultPinhoDowellConfig();
 cfg.nu = 0.30;
 cfg.streamwiseModes = 5;
@@ -37,7 +37,7 @@ offDiagonalError = norm(J-diag(diag(J)), inf) ...
 assert(relativeError < 1.0e-13);
 assert(offDiagonalError < 1.0e-13);
 
-% Flat SSSS Pinho/Navier fundamental versus the exact Kirchhoff plate.
+% 扁平SSSSPinho/Navier基本面与精确的基尔霍夫板。
 cfgPinho = pinhoFlutterPanelConfig("SSSS", 0.0, 100.0, 4, 3);
 cfgPinho.ritz.basis = "navier";
 cfgPinho.surface.kind = "flat";
@@ -56,6 +56,6 @@ omegaNondimensional = omega*timeScale;
 expected = pi^2*(1.0+(cfgPinho.domain.a/cfgPinho.domain.b)^2);
 assert(abs(omegaNondimensional-expected)/expected < 2.0e-5);
 
-fprintf(['test_dry_frequency_limits passed. Dowell C.6 error %.3e, ' ...
-    'Pinho flat error %.3e.\n'], relativeError, ...
+fprintf(['test_dry_frequency_limits 已通过。 Dowell C.6 误差%.3e,' ...
+    'Pinho 平板误差%.3e.\n'], relativeError, ...
     abs(omegaNondimensional-expected)/expected);

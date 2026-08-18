@@ -1,5 +1,5 @@
 function critical = findPinhoDowellCriticalLambda(model, options)
-%FINDPINHODOWELLCRITICALLAMBDA First unstable lambda by scan and bisection.
+%FINDPINHODOWELLCRITICALLAMBDA 通过扫描和二分得到第一个不稳定的 lambda。
 
 if nargin < 2
     options = struct();
