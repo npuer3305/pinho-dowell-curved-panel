@@ -4,6 +4,12 @@ function fint = internalForce(model, q)
 % 到逐 Gauss 点积分。
 q = q(:);
 
+if isfield(model, "formulation") ...
+        && string(model.formulation) == "azzouz-fsdt-ritz"
+    fint = internalForceFSDT(model, q);
+    return;
+end
+
 if isfield(model, "nl") && isfield(model.nl, "enabled") && model.nl.enabled
     fint = internalForcePrecomputed(model, q);
 else

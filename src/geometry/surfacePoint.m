@@ -18,14 +18,30 @@ switch kind
         kxy = getFieldOr(surface, "kxy", 4.0 * getFieldOr(surface, "Hxy", 0.0) / (domain.a * domain.b));
         z = 0.5 * kx * x0^2 + 0.5 * ky * y0^2 + kxy * x0 * y0;
 
-    case "cylindrical"
+    case {"cylindrical", "cylindricalcrossflow"}
         % 圆柱曲面：默认沿 xi1 方向弯曲，radius 的符号控制凸凹方向。
-        x0 = xi1 - 0.5 * domain.a;
+        axisName = lower(string(getFieldOr(surface, "axis", "xi1")));
+        if kind == "cylindricalcrossflow"
+            axisName = "xi2";
+        end
+        if axisName == "xi1"
+            coordinate = xi1 - 0.5 * domain.a;
+        elseif axisName == "xi2"
+            coordinate = xi2 - 0.5 * domain.b;
+        else
+            error("surfacePoint:cylinderAxis", ...
+                "surface.axis must be 'xi1' or 'xi2'.");
+        end
         radius = getFieldOr(surface, "radius", inf);
         if isinf(radius)
             z = 0.0;
         else
-            z = radius - sign(radius) * sqrt(max(radius^2 - x0^2, 0.0));
+            if abs(coordinate) >= abs(radius)
+                error("surfacePoint:cylinderDomain", ...
+                    "Cylindrical radius must exceed half the panel chord.");
+            end
+            z = radius - sign(radius) ...
+                * sqrt(radius^2-coordinate^2);
         end
 
     case "custom"

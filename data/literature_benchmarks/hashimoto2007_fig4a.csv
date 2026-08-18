@@ -1,0 +1,11 @@
+case_id,boundary_paper,boundary_model,a_over_b,a_over_h,H_over_h,mach,damping_parameter,dowell_inplane,lambda_ref,data_quality,lambda_uncertainty
+hash07_mu010_h1,SSSS,Hashimoto_SSSS,1,1000,1,3,0.10,free,600,graph_step_50,25
+hash07_mu010_h2,SSSS,Hashimoto_SSSS,1,1000,2,3,0.10,free,1150,graph_step_50,25
+hash07_mu010_h3,SSSS,Hashimoto_SSSS,1,1000,3,3,0.10,free,1450,graph_step_50,25
+hash07_mu010_h4,SSSS,Hashimoto_SSSS,1,1000,4,3,0.10,free,1600,graph_step_50,25
+hash07_mu010_h5,SSSS,Hashimoto_SSSS,1,1000,5,3,0.10,free,1750,graph_step_50,25
+hash07_mu037_h1,SSSS,Hashimoto_SSSS,1,1000,1,3,0.37,free,700,graph_step_50,25
+hash07_mu037_h2,SSSS,Hashimoto_SSSS,1,1000,2,3,0.37,free,1450,graph_step_50,25
+hash07_mu037_h3,SSSS,Hashimoto_SSSS,1,1000,3,3,0.37,free,1550,graph_step_50,25
+hash07_mu037_h4,SSSS,Hashimoto_SSSS,1,1000,4,3,0.37,free,1750,graph_step_50,25
+hash07_mu037_h5,SSSS,Hashimoto_SSSS,1,1000,5,3,0.37,free,1950,graph_step_50,25

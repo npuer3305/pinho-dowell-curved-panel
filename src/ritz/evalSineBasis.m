@@ -9,10 +9,18 @@ if ~isfield(basis, "kind") || lower(string(basis.kind)) == "sine"
     val = evalOriginalSineBasis(basis, xi1, xi2);
     return;
 end
+if lower(string(basis.kind)) == "navier"
+    val = evalNavierBasis(basis, xi1, xi2);
+    return;
+end
 
 val.u = evalFieldBasis(basis, "u", xi1, xi2);
 val.v = evalFieldBasis(basis, "v", xi1, xi2);
 val.w = evalFieldBasis(basis, "w", xi1, xi2);
+if isfield(basis.field, "thetaX")
+    val.thetaX = evalFieldBasis(basis, "thetaX", xi1, xi2);
+    val.thetaY = evalFieldBasis(basis, "thetaY", xi1, xi2);
+end
 
 % w 场别名：Dowell 气动力只作用在横向位移上。
 val.phi = val.w.phi;
@@ -21,6 +29,61 @@ val.d2 = val.w.d2;
 val.d11 = val.w.d11;
 val.d22 = val.w.d22;
 val.d12 = val.w.d12;
+end
+
+function val = evalNavierBasis(basis, xi1, xi2)
+%EVALNAVIERBASIS Field-specific Navier functions for the Azzouz benchmark.
+% u only vanishes at xi1=0,a; v only vanishes at xi2=0,b; w vanishes
+% on all four edges.  All three 2-D shape functions are dimensionless,
+% so their generalized coordinates have a common displacement unit.
+m = basis.m;
+n = basis.n;
+
+kxm = m * pi / basis.a;
+kxn = (m - 1) * pi / basis.a;
+kyn = n * pi / basis.b;
+ky0 = (n - 1) * pi / basis.b;
+
+val.u = separableField( ...
+    sin(kxm * xi1), kxm .* cos(kxm * xi1), -(kxm.^2) .* sin(kxm * xi1), ...
+    cos(ky0 * xi2), -ky0 .* sin(ky0 * xi2), -(ky0.^2) .* cos(ky0 * xi2));
+
+val.v = separableField( ...
+    cos(kxn * xi1), -kxn .* sin(kxn * xi1), -(kxn.^2) .* cos(kxn * xi1), ...
+    sin(kyn * xi2), kyn .* cos(kyn * xi2), -(kyn.^2) .* sin(kyn * xi2));
+
+val.w = separableField( ...
+    sin(kxm * xi1), kxm .* cos(kxm * xi1), -(kxm.^2) .* sin(kxm * xi1), ...
+    sin(kyn * xi2), kyn .* cos(kyn * xi2), -(kyn.^2) .* sin(kyn * xi2));
+
+% In FSDT, thetaX accompanies w_,x and thetaY accompanies w_,y.  Use the
+% derivative-compatible Navier families with the SAME positive (m,n)
+% indices as w.  Reusing the in-plane u/v sets is incorrect here because
+% their free-edge zero-wave shift leaves the highest w wave without a
+% shear-compatible rotation and creates a truncation-edge shear mode.
+val.thetaX = separableField( ...
+    cos(kxm * xi1), -kxm .* sin(kxm * xi1), -(kxm.^2) .* cos(kxm * xi1), ...
+    sin(kyn * xi2), kyn .* cos(kyn * xi2), -(kyn.^2) .* sin(kyn * xi2));
+val.thetaY = separableField( ...
+    sin(kxm * xi1), kxm .* cos(kxm * xi1), -(kxm.^2) .* sin(kxm * xi1), ...
+    cos(kyn * xi2), -kyn .* sin(kyn * xi2), -(kyn.^2) .* cos(kyn * xi2));
+
+val.phi = val.w.phi;
+val.d1 = val.w.d1;
+val.d2 = val.w.d2;
+val.d11 = val.w.d11;
+val.d22 = val.w.d22;
+val.d12 = val.w.d12;
+end
+
+function f = separableField(x0, x1, x2, y0, y1, y2)
+%SEPARABLEFIELD Tensor-product field values and first/second derivatives.
+f.phi = x0 .* y0;
+f.d1 = x1 .* y0;
+f.d2 = x0 .* y1;
+f.d11 = x2 .* y0;
+f.d22 = x0 .* y2;
+f.d12 = x1 .* y1;
 end
 
 function f = evalFieldBasis(basis, fieldName, xi1, xi2)
@@ -154,7 +217,8 @@ function polys = c1Polynomials(L)
 %C1POLYNOMIALS Polynomial coefficients in descending powers of eta.
 polys = cell(4, 1);
 polys{1} = -conv(conv([3, 1], [5, 7]), [1, -2, 1]) / 16.0;
-polys{2} = L * conv(conv([1, 1], [5, 1]), [1, -2, 1]) / 32.0;
+% Pinho et al. (2026), Eq. (23): left slope enrichment carries a minus.
+polys{2} = -L * conv(conv([1, 1], [5, 1]), [1, -2, 1]) / 32.0;
 polys{3} = -conv(conv([3, -1], [5, -7]), [1, 2, 1]) / 16.0;
 polys{4} = L * conv(conv([1, -1], [5, -1]), [1, 2, 1]) / 32.0;
 end
